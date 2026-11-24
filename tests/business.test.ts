@@ -1,0 +1,195 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { summarizeFindings } from "../lib/business/ai-summary-service";
+import { parseCostCsv } from "../lib/business/cost-csv-parser";
+import { TtlMemoryCache } from "../lib/business/findings-cache";
+import { SAMPLE_AWS_CSV, SAMPLE_AZURE_CSV } from "../lib/business/sample-csvs";
+import {
+  evaluateWasteRules,
+  idlePublicIpRule,
+  oversizedVmRule,
+  unattachedDiskRule,
+} from "../lib/business/waste-rules";
+import { isValidUuid } from "../lib/http/cors";
+
+describe("CostCsvParser", () => {
+  it("parses Azure CSV, aggregates duplicate ResourceIds, and falls back ResourceName", () => {
+    const csv = [
+      "ResourceId,ResourceType,CostInBillingCurrency,ManagedBy,AvgCpuPercent,MeterSubCategory",
+      "/subscriptions/sub1/disks/orphan-1,Managed Disk,100.25,,,Premium_LRS",
+      "/subscriptions/sub1/disks/orphan-1,Managed Disk,22.15,/vms/ignored,,Premium_LRS",
+      ",Managed Disk,999.00,,,",
+    ].join("\n");
+
+    const { provider, records } = parseCostCsv(csv);
+    assert.equal(provider, "azure");
+    assert.equal(records.length, 1);
+    assert.equal(records[0].resourceName, "orphan-1");
+    assert.equal(records[0].monthlyCost, 122.4);
+    // Metadata comes from the first seen row
+    assert.equal(records[0].attachedTo, null);
+  });
+
+  it("auto-detects AWS provider from lineItem/ headers and parses AWS CUR columns", () => {
+    const { provider, records } = parseCostCsv(SAMPLE_AWS_CSV);
+    assert.equal(provider, "aws");
+    assert.equal(records.length, 5);
+
+    const mlNode = records.find((r) => r.resourceName === "ml-batch-node-02");
+    assert.ok(mlNode);
+    assert.equal(mlNode.monthlyCost, 600);
+    assert.equal(mlNode.avgCpuPercent, 8.5);
+    assert.equal(mlNode.skuOrSize, "m6i.4xlarge");
+  });
+
+  it("parses sample Azure CSV cleanly", () => {
+    const { provider, records } = parseCostCsv(SAMPLE_AZURE_CSV);
+    assert.equal(provider, "azure");
+    assert.equal(records.length, 6);
+  });
+});
+
+describe("WasteRules", () => {
+  it("flags unattached disks/volumes at 100% savings and ignores attached disks", () => {
+    const unattached = unattachedDiskRule.evaluate({
+      resourceId: "d1",
+      resourceName: "old-disk",
+      resourceType: "Amazon EBS Volume",
+      skuOrSize: "gp3",
+      attachedTo: null,
+      monthlyCost: 86.4,
+      avgCpuPercent: null,
+    });
+    assert.ok(unattached);
+    assert.equal(unattached.category, "UnattachedDisk");
+    assert.equal(unattached.estimatedMonthlySavings, 86.4);
+    assert.equal(
+      unattached.reason,
+      "Disk heç bir VM-ə qoşulmayıb, amma ödəniş davam edir."
+    );
+
+    const attached = unattachedDiskRule.evaluate({
+      resourceId: "d2",
+      resourceName: "prod-disk",
+      resourceType: "Managed Disk",
+      skuOrSize: null,
+      attachedTo: "/vms/prod-1",
+      monthlyCost: 100,
+      avgCpuPercent: null,
+    });
+    assert.equal(attached, null);
+  });
+
+  it("flags idle Public/Elastic IPs at 100% savings", () => {
+    const idleIp = idlePublicIpRule.evaluate({
+      resourceId: "ip1",
+      resourceName: "eip-1",
+      resourceType: "Elastic IP",
+      skuOrSize: null,
+      attachedTo: "   ",
+      monthlyCost: 3.65,
+      avgCpuPercent: null,
+    });
+    assert.ok(idleIp);
+    assert.equal(idleIp.category, "IdlePublicIp");
+    assert.equal(idleIp.estimatedMonthlySavings, 3.65);
+  });
+
+  it("flags oversized VMs only when AvgCpuPercent < 20 and computes 50% savings", () => {
+    const oversized = oversizedVmRule.evaluate({
+      resourceId: "vm1",
+      resourceName: "big-vm",
+      resourceType: "Virtual Machine",
+      skuOrSize: "Standard_D8s_v5",
+      attachedTo: null,
+      monthlyCost: 311.11,
+      avgCpuPercent: 6.44,
+    });
+    assert.ok(oversized);
+    assert.equal(oversized.category, "OversizedVm");
+    assert.equal(oversized.estimatedMonthlySavings, 155.56);
+    assert.equal(
+      oversized.reason,
+      "Orta CPU istifadəsi cəmi 6.4% (ölçü: Standard_D8s_v5)."
+    );
+
+    // Threshold boundary: 20.0% is NOT oversized
+    assert.equal(
+      oversizedVmRule.evaluate({
+        resourceId: "vm2",
+        resourceName: "healthy-vm",
+        resourceType: "EC2",
+        skuOrSize: "m6i.large",
+        attachedTo: null,
+        monthlyCost: 200,
+        avgCpuPercent: 20,
+      }),
+      null
+    );
+
+    // Null CPU is NOT oversized
+    assert.equal(
+      oversizedVmRule.evaluate({
+        resourceId: "vm3",
+        resourceName: "no-cpu-vm",
+        resourceType: "vm",
+        skuOrSize: null,
+        attachedTo: null,
+        monthlyCost: 200,
+        avgCpuPercent: null,
+      }),
+      null
+    );
+  });
+
+  it("sorts findings descending by estimatedMonthlySavings and applies first-match per resource", () => {
+    const { records } = parseCostCsv(SAMPLE_AZURE_CSV);
+    const findings = evaluateWasteRules(records);
+    assert.equal(findings.length, 4);
+    assert.equal(findings[0].resourceName, "analytics-worker-01");
+    assert.equal(findings[0].estimatedMonthlySavings, 320);
+    assert.equal(findings[1].resourceName, "orphan-backup-disk-01");
+    assert.equal(findings[1].estimatedMonthlySavings, 170.6);
+    assert.equal(findings[2].resourceName, "staging-api-vm");
+    assert.equal(findings[2].estimatedMonthlySavings, 155);
+    assert.equal(findings[3].resourceName, "legacy-gw-ip");
+    assert.equal(findings[3].estimatedMonthlySavings, 4.2);
+  });
+});
+
+describe("TtlMemoryCache", () => {
+  it("caches values for TTL window and reloads after expiration", async () => {
+    const cache = new TtlMemoryCache<number>(60_000);
+    let calls = 0;
+
+    const first = await cache.getOrCreate("k1", async () => ++calls, 1000);
+    assert.equal(first.cacheStatus, "MISS");
+    assert.equal(first.value, 1);
+
+    const second = await cache.getOrCreate("k1", async () => ++calls, 30_000);
+    assert.equal(second.cacheStatus, "HIT");
+    assert.equal(second.value, 1);
+
+    const third = await cache.getOrCreate("k1", async () => ++calls, 62_000);
+    assert.equal(third.cacheStatus, "MISS");
+    assert.equal(third.value, 2);
+  });
+});
+
+describe("AiSummaryService & Helpers", () => {
+  it("returns null gracefully when AI_API_KEY is missing", async () => {
+    const prev = process.env.AI_API_KEY;
+    delete process.env.AI_API_KEY;
+    try {
+      const summary = await summarizeFindings([], 0);
+      assert.equal(summary, null);
+    } finally {
+      if (prev !== undefined) process.env.AI_API_KEY = prev;
+    }
+  });
+
+  it("validates UUID strings properly", () => {
+    assert.equal(isValidUuid("00000000-0000-0000-0000-00000000de40"), true);
+    assert.equal(isValidUuid("not-a-uuid"), false);
+  });
+});
