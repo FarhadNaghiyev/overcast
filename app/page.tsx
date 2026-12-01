@@ -1,14 +1,11 @@
-import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import {
   AlertTriangle,
-  ArrowRight,
   Cpu,
   Globe,
   HardDrive,
   History,
-  Sparkles,
 } from "lucide-react";
 import { CsvUploadForm } from "@/components/CsvUploadForm";
 import { ScanHistoryList } from "@/components/ScanHistoryList";
@@ -67,72 +64,49 @@ export default function HomePage() {
   return (
     <div className="space-y-10">
       {/* Hero */}
-      <section className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
-        <div className="lg:col-span-2 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-8 flex flex-col justify-between gap-6">
-          <div className="space-y-3">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[var(--accent)]/10 text-[var(--accent)]">
-              Azure Cost Management &amp; AWS CUR
-            </span>
-            <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">
-              Bulud xərclərindəki gizli israfı saniyələr içində aşkarlayın
-            </h1>
-            <p className="text-sm sm:text-base text-[var(--muted)] max-w-2xl leading-relaxed">
-              CSV hesab-faktura export-unuzu yükləyin — Overcast avtomatik olaraq provayderi tanıyır,
-              resursları birləşdirir, 3 FinOps qaydası üzrə potensial aylıq qənaəti hesablayır və istəyə bağlı AI xülasəsi yaradır.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
-            <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)]/70 p-3.5 space-y-1">
-              <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--warning)]">
-                <HardDrive className="w-4 h-4" aria-hidden="true" />
-                Qoşulmamış disk
-              </div>
-              <p className="text-xs text-[var(--muted)]">
-                VM-ə bağlı olmayan disk/volume xərclərində 100% qənaət.
-              </p>
-            </div>
-            <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)]/70 p-3.5 space-y-1">
-              <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent)]">
-                <Globe className="w-4 h-4" aria-hidden="true" />
-                Boş Public IP
-              </div>
-              <p className="text-xs text-[var(--muted)]">
-                İstifadə olunmayan Public və Elastic IP-lərdə 100% qənaət.
-              </p>
-            </div>
-            <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)]/70 p-3.5 space-y-1">
-              <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--danger)]">
-                <Cpu className="w-4 h-4" aria-hidden="true" />
-                Böyük VM (CPU &lt; 20%)
-              </div>
-              <p className="text-xs text-[var(--muted)]">
-                Aşağı yüklü VM/EC2 ölçüsünü kiçildərək ~50% qənaət.
-              </p>
-            </div>
-          </div>
+      <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-8 flex flex-col justify-between gap-6">
+        <div className="space-y-3">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[var(--accent)]/10 text-[var(--accent)]">
+            Azure Cost Management &amp; AWS CUR
+          </span>
+          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">
+            Bulud xərclərindəki gizli israfı saniyələr içində aşkarlayın
+          </h1>
+          <p className="text-sm sm:text-base text-[var(--muted)] max-w-3xl leading-relaxed">
+            CSV hesab-faktura export-unuzu yükləyin — Overcast avtomatik olaraq provayderi tanıyır,
+            resursları birləşdirir, 3 FinOps qaydası üzrə potensial aylıq qənaəti hesablayır və istəyə bağlı AI xülasəsi yaradır.
+          </p>
         </div>
 
-        <aside className="rounded-2xl border border-[var(--accent)]/30 bg-[var(--surface)] p-6 flex flex-col justify-between gap-5">
-          <div className="space-y-3">
-            <div className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-[var(--accent)]/15 text-[var(--accent)]">
-              <Sparkles className="w-5 h-5" aria-hidden="true" />
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)]/70 p-3.5 space-y-1">
+            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--warning)]">
+              <HardDrive className="w-4 h-4" aria-hidden="true" />
+              Qoşulmamış disk
             </div>
-            <h2 className="text-lg font-semibold">Hazır Demo Skanı izləyin</h2>
-            <p className="text-sm text-[var(--muted)] leading-relaxed">
-              Öz CSV faylınız yoxdursa, MongoDB-də avtomatik yaradılmış Azure demo skanını açaraq
-              KPI-ları, kateqoriya bölgüsünü, filtrləri və keş davranışını dərhal sınaqdan keçirin.
+            <p className="text-xs text-[var(--muted)]">
+              VM-ə bağlı olmayan disk/volume xərclərində 100% qənaət.
             </p>
           </div>
-
-          <Link
-            href="/scans/demo"
-            className="inline-flex items-center justify-center gap-2 w-full min-h-12 px-4 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-fg)] font-semibold text-sm hover:opacity-95 transition-opacity"
-          >
-            Demo skanı aç
-            <ArrowRight className="w-4 h-4" aria-hidden="true" />
-          </Link>
-        </aside>
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)]/70 p-3.5 space-y-1">
+            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent)]">
+              <Globe className="w-4 h-4" aria-hidden="true" />
+              Boş Public IP
+            </div>
+            <p className="text-xs text-[var(--muted)]">
+              İstifadə olunmayan Public və Elastic IP-lərdə 100% qənaət.
+            </p>
+          </div>
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)]/70 p-3.5 space-y-1">
+            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--danger)]">
+              <Cpu className="w-4 h-4" aria-hidden="true" />
+              Böyük VM (CPU &lt; 20%)
+            </div>
+            <p className="text-xs text-[var(--muted)]">
+              Aşağı yüklü VM/EC2 ölçüsünü kiçildərək ~50% qənaət.
+            </p>
+          </div>
+        </div>
       </section>
 
       {/* CSV Upload Form */}

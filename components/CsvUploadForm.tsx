@@ -8,7 +8,6 @@ import {
   Download,
   FileSpreadsheet,
   Loader2,
-  Play,
   Upload,
   X,
 } from "lucide-react";
@@ -152,33 +151,6 @@ export function CsvUploadForm() {
     await submitFile(selectedFile);
   }
 
-  async function handleQuickSampleUpload(provider: "azure" | "aws") {
-    setIsSubmitting(true);
-    setErrorMessage(null);
-    setStatusMessage(
-      `${provider === "aws" ? "AWS CUR" : "Azure"} nümunə faylı yüklənir və analiz olunur...`
-    );
-
-    try {
-      const sampleRes = await fetch(`/api/sample-csv?provider=${provider}`);
-      if (!sampleRes.ok) {
-        throw new Error("Nümunə CSV yüklənmədi.");
-      }
-      const csvText = await sampleRes.text();
-      const fileName =
-        provider === "aws"
-          ? "sample-aws-cur-export.csv"
-          : "sample-azure-cost-export.csv";
-      const file = new File([csvText], fileName, { type: "text/csv" });
-      setSelectedFile(file);
-      await submitFile(file);
-    } catch {
-      setErrorMessage("Nümunə CSV ilə skan başladılarkən xəta baş verdi.");
-      setStatusMessage(null);
-      setIsSubmitting(false);
-    }
-  }
-
   return (
     <section
       aria-labelledby={headingId}
@@ -309,25 +281,7 @@ export function CsvUploadForm() {
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-[var(--border)]">
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="text-[var(--muted)]">Sürətli test:</span>
-            <button
-              type="button"
-              disabled={isSubmitting}
-              onClick={() => handleQuickSampleUpload("azure")}
-              className="inline-flex items-center gap-1.5 px-3 py-2 min-h-10 rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] hover:border-[var(--accent)] font-medium transition-colors disabled:opacity-50"
-            >
-              <Play className="w-3.5 h-3.5 text-[var(--accent)]" aria-hidden="true" />
-              Azure nümunəsini skan et
-            </button>
-            <button
-              type="button"
-              disabled={isSubmitting}
-              onClick={() => handleQuickSampleUpload("aws")}
-              className="inline-flex items-center gap-1.5 px-3 py-2 min-h-10 rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] hover:border-[var(--accent)] font-medium transition-colors disabled:opacity-50"
-            >
-              <Play className="w-3.5 h-3.5 text-[var(--warning)]" aria-hidden="true" />
-              AWS CUR nümunəsini skan et
-            </button>
+            <span className="text-[var(--muted)]">Nümunə şablonlar:</span>
             <a
               href="/api/sample-csv?provider=azure"
               download

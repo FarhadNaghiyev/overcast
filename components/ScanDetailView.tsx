@@ -7,7 +7,7 @@ import {
   ArrowLeft,
   Cloud,
   Cpu,
-  ExternalLink,
+  Download,
   Globe,
   HardDrive,
   Sparkles,
@@ -32,7 +32,20 @@ interface ScanDetailViewProps {
 
 export function ScanDetailView({ initialData, isDemo = false }: ScanDetailViewProps) {
   const { scan, findings } = initialData;
-  const apiBase = isDemo ? "/api/scans/demo" : `/api/scans/${scan.id}`;
+
+  function handleDownloadReport() {
+    const json = JSON.stringify(initialData, null, 2);
+    const blob = new Blob([json], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const baseName = scan.fileName.replace(/\.csv$/i, "") || "overcast-scan";
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${baseName}-hesabat.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  }
 
   const breakdown = useMemo(() => {
     const totals: Record<
@@ -100,15 +113,14 @@ export function ScanDetailView({ initialData, isDemo = false }: ScanDetailViewPr
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <a
-            href={apiBase}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-xs font-medium hover:border-[var(--accent)]"
+          <button
+            type="button"
+            onClick={handleDownloadReport}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-xs font-medium hover:border-[var(--accent)] cursor-pointer transition-colors"
           >
-            JSON API
-            <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-          </a>
+            <Download className="w-3.5 h-3.5" aria-hidden="true" />
+            Hesabatı yüklə (.json)
+          </button>
         </div>
       </div>
 

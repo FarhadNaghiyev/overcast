@@ -35,28 +35,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {children}
         </main>
         <footer className="border-t border-[var(--border)] bg-[var(--surface)]">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[var(--muted)]">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between gap-2 text-xs text-[var(--muted)]">
             <span>
               Overcast FinOps — Azure &amp; AWS bulud israfı aşkarlama sistemi
             </span>
-            <div className="flex items-center gap-4">
-              <a
-                href="/api/scans"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-[var(--foreground)] underline-offset-4 hover:underline"
-              >
-                API: /api/scans
-              </a>
-              <a
-                href="/actuator/health"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-[var(--foreground)] underline-offset-4 hover:underline"
-              >
-                Sağlamlıq: /actuator/health
-              </a>
-            </div>
           </div>
         </footer>
       </body>

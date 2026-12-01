@@ -19,12 +19,6 @@ export default function ScanNotFound() {
           <ArrowLeft className="w-4 h-4" aria-hidden="true" />
           İdarə panelinə qayıt
         </Link>
-        <Link
-          href="/scans/demo"
-          className="inline-flex items-center px-4 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] text-sm font-medium"
-        >
-          Demo skanı aç
-        </Link>
       </div>
     </div>
   );
