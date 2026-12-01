@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -10,17 +10,12 @@ import {
   ExternalLink,
   Globe,
   HardDrive,
-  RefreshCw,
   Sparkles,
   TrendingDown,
   Wallet,
   Zap,
 } from "lucide-react";
-import type {
-  FindingCategory,
-  FindingDto,
-  ScanDetailDto,
-} from "@/lib/core/types";
+import type { FindingCategory, ScanDetailDto } from "@/lib/core/types";
 import {
   CATEGORY_LABELS,
   formatDateTimeAz,
@@ -30,21 +25,13 @@ import {
 } from "@/lib/ui/format";
 import { FindingsTable } from "./FindingsTable";
 
-type EndpointMode = "optimized" | "findings";
-
 interface ScanDetailViewProps {
   initialData: ScanDetailDto;
   isDemo?: boolean;
 }
 
 export function ScanDetailView({ initialData, isDemo = false }: ScanDetailViewProps) {
-  const [scan] = useState(initialData.scan);
-  const [findings, setFindings] = useState<FindingDto[]>(initialData.findings);
-  const [mode, setMode] = useState<EndpointMode>("optimized");
-  const [cacheHeader, setCacheHeader] = useState<string>("BYPASS");
-  const [latencyMs, setLatencyMs] = useState<number | null>(null);
-  const [isRefreshing, setIsRefreshing] = useState(false);
-
+  const { scan, findings } = initialData;
   const apiBase = isDemo ? "/api/scans/demo" : `/api/scans/${scan.id}`;
 
   const breakdown = useMemo(() => {
@@ -64,33 +51,6 @@ export function ScanDetailView({ initialData, isDemo = false }: ScanDetailViewPr
     }
     return totals;
   }, [findings]);
-
-  async function loadEndpoint(targetMode: EndpointMode) {
-    setIsRefreshing(true);
-    setMode(targetMode);
-    const url =
-      targetMode === "optimized" ? `${apiBase}/optimized` : `${apiBase}/findings`;
-    const started = performance.now();
-
-    try {
-      const res = await fetch(url, { cache: "no-store" });
-      const elapsed = Math.round(performance.now() - started);
-      setLatencyMs(elapsed);
-      setCacheHeader(res.headers.get("X-Cache") ?? "—");
-
-      if (!res.ok) return;
-
-      if (targetMode === "optimized") {
-        const detail = (await res.json()) as ScanDetailDto;
-        setFindings(detail.findings);
-      } else {
-        const list = (await res.json()) as FindingDto[];
-        setFindings(list);
-      }
-    } finally {
-      setIsRefreshing(false);
-    }
-  }
 
   const annualSavings = scan.totalMonthlySavings * 12;
 
@@ -227,7 +187,7 @@ export function ScanDetailView({ initialData, isDemo = false }: ScanDetailViewPr
             </p>
           ) : (
             <p className="text-sm text-[var(--muted)]">
-              Bu skan üçün AI xülasəsi yaradılmayıb. Avtomatik Claude xülasəsini aktivləşdirmək üçün{" "}
+              Bu skan üçün AI xülasəsi yaradılmayıb. Avtomatik AI xülasəsini (Google Gemini və ya Anthropic Claude) aktivləşdirmək üçün{" "}
               <code className="px-1.5 py-0.5 rounded bg-[var(--surface-subtle)] font-mono text-xs">
                 AI_API_KEY
               </code>{" "}
@@ -285,69 +245,6 @@ export function ScanDetailView({ initialData, isDemo = false }: ScanDetailViewPr
             })}
           </div>
         </section>
-      </div>
-
-      {/* Live Endpoint Mode Switcher (Cached vs Optimized) */}
-      <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">
-            Endpoint rejimi:
-          </span>
-          <button
-            type="button"
-            disabled={isRefreshing}
-            onClick={() => loadEndpoint("optimized")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
-              mode === "optimized"
-                ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)]"
-                : "border-[var(--border)] bg-[var(--surface-subtle)] hover:border-[var(--accent)]"
-            }`}
-          >
-            Optimallaşdırılmış (/optimized)
-          </button>
-          <button
-            type="button"
-            disabled={isRefreshing}
-            onClick={() => loadEndpoint("findings")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
-              mode === "findings"
-                ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)]"
-                : "border-[var(--border)] bg-[var(--surface-subtle)] hover:border-[var(--accent)]"
-            }`}
-          >
-            Keşlənmiş tapıntılar (/findings — 60s)
-          </button>
-        </div>
-
-        <div className="flex items-center gap-3 text-xs text-[var(--muted)]">
-          <span>
-            Keş:{" "}
-            <strong
-              className={`font-mono ${
-                cacheHeader === "HIT"
-                  ? "text-[var(--savings)]"
-                  : "text-[var(--foreground)]"
-              }`}
-            >
-              {cacheHeader}
-            </strong>
-          </span>
-          {latencyMs !== null && (
-            <span className="font-mono">{latencyMs} ms</span>
-          )}
-          <button
-            type="button"
-            disabled={isRefreshing}
-            onClick={() => loadEndpoint(mode)}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] hover:border-[var(--accent)] text-[var(--foreground)] cursor-pointer"
-          >
-            <RefreshCw
-              className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin" : ""}`}
-              aria-hidden="true"
-            />
-            Yenilə
-          </button>
-        </div>
       </div>
 
       {/* Findings Table */}

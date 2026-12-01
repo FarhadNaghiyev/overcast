@@ -4,6 +4,9 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   serverExternalPackages: ["mongodb"],
+  experimental: {
+    proxyClientMaxBodySize: "20mb",
+  },
   turbopack: {
     rules: {
       "*.css": {

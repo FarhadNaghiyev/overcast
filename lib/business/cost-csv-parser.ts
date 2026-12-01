@@ -28,19 +28,25 @@ const SKU_COLS = [
 const ATTACH_COLS = ["ManagedBy", "AttachedTo", "AttachedResource", "attached_to"];
 const CPU_COLS = ["AvgCpu", "AvgCpuPercent", "avg_cpu"];
 
-function getField(
-  row: string[],
+function resolveColumnIndices(
   normalizedHeaders: string[],
   candidates: string[]
-): string | null {
+): number[] {
+  const indices: number[] = [];
   for (const cand of candidates) {
-    const target = cand.toLowerCase();
-    const index = normalizedHeaders.indexOf(target);
+    const index = normalizedHeaders.indexOf(cand.toLowerCase());
     if (index !== -1) {
-      const value = row[index];
-      if (typeof value === "string" && value.trim().length > 0) {
-        return value.trim();
-      }
+      indices.push(index);
+    }
+  }
+  return indices;
+}
+
+function getFieldByIndices(row: string[], indices: number[]): string | null {
+  for (let i = 0; i < indices.length; i++) {
+    const value = row[indices[i]];
+    if (typeof value === "string" && value.trim().length > 0) {
+      return value.trim();
     }
   }
   return null;
@@ -90,15 +96,23 @@ export function parseCostCsv(csvText: string): {
     ? "aws"
     : "azure";
 
+  const idIdx = resolveColumnIndices(normalizedHeaders, ID_COLS);
+  const nameIdx = resolveColumnIndices(normalizedHeaders, NAME_COLS);
+  const typeIdx = resolveColumnIndices(normalizedHeaders, TYPE_COLS);
+  const costIdx = resolveColumnIndices(normalizedHeaders, COST_COLS);
+  const skuIdx = resolveColumnIndices(normalizedHeaders, SKU_COLS);
+  const attachIdx = resolveColumnIndices(normalizedHeaders, ATTACH_COLS);
+  const cpuIdx = resolveColumnIndices(normalizedHeaders, CPU_COLS);
+
   const byResourceId = new Map<string, CostRecord>();
 
   for (let i = 1; i < rows.length; i++) {
     const row = rows[i];
-    const id = getField(row, normalizedHeaders, ID_COLS);
+    const id = getFieldByIndices(row, idIdx);
     if (!id) continue;
 
-    const cost = parseNumber(getField(row, normalizedHeaders, COST_COLS)) ?? 0;
-    const cpu = parseNumber(getField(row, normalizedHeaders, CPU_COLS));
+    const cost = parseNumber(getFieldByIndices(row, costIdx)) ?? 0;
+    const cpu = parseNumber(getFieldByIndices(row, cpuIdx));
 
     const existing = byResourceId.get(id);
     if (existing) {
@@ -106,15 +120,15 @@ export function parseCostCsv(csvText: string): {
       continue;
     }
 
-    const rawName = getField(row, normalizedHeaders, NAME_COLS);
+    const rawName = getFieldByIndices(row, nameIdx);
     const fallbackName = id.split("/").pop() || id;
 
     byResourceId.set(id, {
       resourceId: id,
       resourceName: rawName ?? fallbackName,
-      resourceType: getField(row, normalizedHeaders, TYPE_COLS) ?? "",
-      skuOrSize: getField(row, normalizedHeaders, SKU_COLS),
-      attachedTo: getField(row, normalizedHeaders, ATTACH_COLS),
+      resourceType: getFieldByIndices(row, typeIdx) ?? "",
+      skuOrSize: getFieldByIndices(row, skuIdx),
+      attachedTo: getFieldByIndices(row, attachIdx),
       monthlyCost: roundCurrency(cost),
       avgCpuPercent: cpu,
     });

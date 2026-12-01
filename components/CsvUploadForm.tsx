@@ -15,11 +15,41 @@ import {
 import type { ScanDetailDto } from "@/lib/core/types";
 
 const MAX_BYTES = 20_000_000;
+const GZIP_THRESHOLD_BYTES = 256 * 1024;
 
 function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+async function prepareUploadFile(file: File): Promise<{
+  payloadFile: File;
+  compressed: boolean;
+}> {
+  if (
+    file.size < GZIP_THRESHOLD_BYTES ||
+    typeof CompressionStream === "undefined"
+  ) {
+    return { payloadFile: file, compressed: false };
+  }
+
+  try {
+    const stream = file.stream().pipeThrough(new CompressionStream("gzip"));
+    const compressedBlob = await new Response(stream).blob();
+    if (compressedBlob.size > 0 && compressedBlob.size < file.size) {
+      return {
+        payloadFile: new File([compressedBlob], `${file.name}.gz`, {
+          type: "application/gzip",
+        }),
+        compressed: true,
+      };
+    }
+  } catch {
+    // Fall back to raw CSV upload if browser stream compression fails.
+  }
+
+  return { payloadFile: file, compressed: false };
 }
 
 export function CsvUploadForm() {
@@ -66,11 +96,20 @@ export function CsvUploadForm() {
 
     setIsSubmitting(true);
     setErrorMessage(null);
-    setStatusMessage("CSV faylı analiz olunur və israf qaydaları yoxlanılır...");
+    setStatusMessage(
+      file.size >= GZIP_THRESHOLD_BYTES
+        ? "CSV faylı sıxılır, göndərilir və israf qaydaları yoxlanılır..."
+        : "CSV faylı analiz olunur və israf qaydaları yoxlanılır..."
+    );
 
     try {
+      const { payloadFile, compressed } = await prepareUploadFile(file);
       const formData = new FormData();
-      formData.append("file", file);
+      formData.append("file", payloadFile);
+      formData.append("originalFileName", file.name);
+      if (compressed) {
+        formData.append("encoding", "gzip");
+      }
 
       const res = await fetch("/api/scans", {
         method: "POST",
@@ -86,7 +125,9 @@ export function CsvUploadForm() {
         const msg =
           payload && "error" in payload && payload.error
             ? payload.error
-            : "Skan zamanı gözlənilməz xəta baş verdi.";
+            : res.status === 413
+              ? "Fayl ölçüsü serverin qəbul limitini aşır (413). Zəhmət olmasa daha kiçik CSV faylı seçin."
+              : "Skan zamanı gözlənilməz xəta baş verdi.";
         setErrorMessage(msg);
         setStatusMessage(null);
         return;

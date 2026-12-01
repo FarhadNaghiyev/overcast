@@ -1,7 +1,16 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { summarizeFindings } from "../lib/business/ai-summary-service";
+import { gzipSync } from "node:zlib";
+import {
+  resolveAiProvider,
+  summarizeFindings,
+} from "../lib/business/ai-summary-service";
 import { parseCostCsv } from "../lib/business/cost-csv-parser";
+import {
+  CsvUploadError,
+  decodeUploadedCsvBytes,
+  MAX_CSV_BYTES,
+} from "../lib/business/csv-upload";
 import { TtlMemoryCache } from "../lib/business/findings-cache";
 import { SAMPLE_AWS_CSV, SAMPLE_AZURE_CSV } from "../lib/business/sample-csvs";
 import {
@@ -188,8 +197,53 @@ describe("AiSummaryService & Helpers", () => {
     }
   });
 
+  it("resolves Gemini for AIza keys and Anthropic for sk-ant keys", () => {
+    assert.deepEqual(resolveAiProvider("AIzaSyTestKey", "claude-haiku-4-5"), {
+      provider: "gemini",
+      model: "gemini-2.5-flash",
+    });
+    assert.deepEqual(resolveAiProvider("AIzaSyTestKey", "gemini-2.5-flash-lite"), {
+      provider: "gemini",
+      model: "gemini-2.5-flash-lite",
+    });
+    assert.deepEqual(resolveAiProvider("sk-ant-test", "claude-haiku-4-5"), {
+      provider: "anthropic",
+      model: "claude-haiku-4-5",
+    });
+  });
+
   it("validates UUID strings properly", () => {
     assert.equal(isValidUuid("00000000-0000-0000-0000-00000000de40"), true);
     assert.equal(isValidUuid("not-a-uuid"), false);
+  });
+});
+
+describe("CsvUpload decoding & gzip compression", () => {
+  it("decodes plain UTF-8 CSV and gzip-compressed multi-MB CSVs", () => {
+    const plain = decodeUploadedCsvBytes(Buffer.from(SAMPLE_AZURE_CSV, "utf-8"));
+    assert.equal(plain, SAMPLE_AZURE_CSV);
+
+    // Simulate a ~5 MB CSV upload compressed with gzip
+    const header =
+      "ResourceId,ResourceName,ResourceType,CostInBillingCurrency,ManagedBy,AvgCpuPercent\n";
+    const row =
+      "/subscriptions/prod/disks/orphan-disk-0001,orphan-disk-0001,Managed Disk,1.00,,\n";
+    const largeCsv = header + row.repeat(65_000); // ~5 MB uncompressed
+    assert.ok(Buffer.byteLength(largeCsv, "utf-8") > 4_500_000);
+
+    const gz = gzipSync(Buffer.from(largeCsv, "utf-8"));
+    assert.ok(gz.byteLength < 100_000); // Well below Vercel 4.5 MB limit
+
+    const decoded = decodeUploadedCsvBytes(gz, "gzip");
+    assert.equal(decoded, largeCsv);
+  });
+
+  it("rejects gzip payloads that expand beyond 20 MB with 413", () => {
+    const oversized = Buffer.alloc(MAX_CSV_BYTES + 1024, "a");
+    const gz = gzipSync(oversized);
+    assert.throws(
+      () => decodeUploadedCsvBytes(gz, "gzip"),
+      (err: unknown) => err instanceof CsvUploadError && err.status === 413
+    );
   });
 });

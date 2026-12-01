@@ -1,8 +1,10 @@
 import { connection, type NextRequest } from "next/server";
+import {
+  CsvUploadError,
+  decodeUploadedCsvBytes,
+} from "@/lib/business/csv-upload";
 import { createScan, listScans } from "@/lib/business/scan-service";
 import { jsonWithCors, optionsResponse } from "@/lib/http/cors";
-
-const MAX_CSV_BYTES = 20_000_000;
 
 export async function OPTIONS(request: NextRequest) {
   return optionsResponse(request);
@@ -47,7 +49,14 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  if (!file.name.toLowerCase().endsWith(".csv")) {
+  const originalFileNameField = formData.get("originalFileName");
+  const fileName =
+    typeof originalFileNameField === "string" &&
+    originalFileNameField.trim().length > 0
+      ? originalFileNameField.trim()
+      : file.name;
+
+  if (!fileName.toLowerCase().endsWith(".csv")) {
     return jsonWithCors(
       { error: "Yalnız .csv faylı qəbul olunur." },
       { status: 400 },
@@ -55,17 +64,31 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  if (file.size > MAX_CSV_BYTES) {
+  const encodingField = formData.get("encoding");
+  const encoding =
+    typeof encodingField === "string" ? encodingField.trim().toLowerCase() : null;
+
+  let csvText: string;
+  try {
+    const rawBytes = Buffer.from(await file.arrayBuffer());
+    csvText = decodeUploadedCsvBytes(rawBytes, encoding);
+  } catch (err) {
+    if (err instanceof CsvUploadError) {
+      return jsonWithCors(
+        { error: err.message },
+        { status: err.status },
+        request
+      );
+    }
     return jsonWithCors(
-      { error: "CSV faylı maksimum 20 MB ola bilər." },
-      { status: 413 },
+      { error: "CSV faylı oxunarkən xəta baş verdi." },
+      { status: 400 },
       request
     );
   }
 
   try {
-    const csvText = await file.text();
-    const result = await createScan(file.name, csvText);
+    const result = await createScan(fileName, csvText);
     const location = new URL(
       `/api/scans/${result.scan.id}`,
       request.url
