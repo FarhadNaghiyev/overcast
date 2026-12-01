@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
-import { CloudLightning, Activity, Database, LayoutDashboard } from "lucide-react";
+import { CloudLightning, Activity, Database, Sparkles, LayoutDashboard } from "lucide-react";
 
 type HealthState = "checking" | "healthy" | "unhealthy";
 
 function NavLinks({ activePath }: { activePath?: string }) {
   const isHome = activePath === "/";
+  const isDemo = activePath === "/scans/demo";
 
   return (
     <nav aria-label="Əsas naviqasiya" className="hidden sm:flex items-center gap-1">
@@ -23,6 +24,18 @@ function NavLinks({ activePath }: { activePath?: string }) {
       >
         <LayoutDashboard className="w-4 h-4" aria-hidden="true" />
         İdarə paneli
+      </Link>
+      <Link
+        href="/scans/demo"
+        aria-current={isDemo ? "page" : undefined}
+        className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+          isDemo
+            ? "bg-[var(--surface-subtle)] text-[var(--accent)]"
+            : "text-[var(--muted)] hover:text-[var(--foreground)] hover:bg-[var(--surface-subtle)]"
+        }`}
+      >
+        <Sparkles className="w-4 h-4" aria-hidden="true" />
+        Demo skan
       </Link>
     </nav>
   );
@@ -85,6 +98,14 @@ export function Navbar() {
         </div>
 
         <div className="flex items-center gap-3">
+          <Link
+            href="/scans/demo"
+            className="sm:hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[var(--surface-subtle)] text-[var(--foreground)]"
+          >
+            <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+            Demo
+          </Link>
+
           <div
             role="status"
             aria-live="polite"
