@@ -1,16 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
+import { useRouter } from "next/navigation";
+import { useMemo, useState } from "react";
 import {
   AlertTriangle,
   ArrowLeft,
+  Building2,
+  Clock,
   Cloud,
   Cpu,
   Download,
   Globe,
   HardDrive,
+  History,
+  Loader2,
   Sparkles,
+  Trash2,
   TrendingDown,
   Wallet,
   Zap,
@@ -20,6 +26,7 @@ import {
   CATEGORY_LABELS,
   formatDateTimeAz,
   formatPercent,
+  formatRemainingTtlAz,
   formatUsd,
   PROVIDER_LABELS,
 } from "@/lib/ui/format";
@@ -27,11 +34,12 @@ import { FindingsTable } from "./FindingsTable";
 
 interface ScanDetailViewProps {
   initialData: ScanDetailDto;
-  isDemo?: boolean;
 }
 
-export function ScanDetailView({ initialData, isDemo = false }: ScanDetailViewProps) {
+export function ScanDetailView({ initialData }: ScanDetailViewProps) {
+  const router = useRouter();
   const { scan, findings } = initialData;
+  const [deleting, setDeleting] = useState(false);
 
   function handleDownloadReport() {
     const json = JSON.stringify(initialData, null, 2);
@@ -45,6 +53,23 @@ export function ScanDetailView({ initialData, isDemo = false }: ScanDetailViewPr
     link.click();
     link.remove();
     URL.revokeObjectURL(url);
+  }
+
+  async function handleDelete() {
+    setDeleting(true);
+    try {
+      const res = await fetch(`/api/scans/${scan.id}`, { method: "DELETE" });
+      if (res.status === 401) {
+        router.push("/login");
+        return;
+      }
+      if (res.ok) {
+        router.push("/history");
+        router.refresh();
+      }
+    } finally {
+      setDeleting(false);
+    }
   }
 
   const breakdown = useMemo(() => {
@@ -72,13 +97,22 @@ export function ScanDetailView({ initialData, isDemo = false }: ScanDetailViewPr
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-2">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--muted)] hover:text-[var(--foreground)]"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-            İdarə panelinə qayıt
-          </Link>
+          <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-[var(--muted)]">
+            <Link
+              href="/dashboard"
+              className="inline-flex items-center gap-1.5 hover:text-[var(--foreground)]"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+              İdarə panelinə qayıt
+            </Link>
+            <Link
+              href="/history"
+              className="inline-flex items-center gap-1.5 hover:text-[var(--foreground)]"
+            >
+              <History className="w-3.5 h-3.5" aria-hidden="true" />
+              Skan tarixçəsi
+            </Link>
+          </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight break-all">
@@ -94,11 +128,14 @@ export function ScanDetailView({ initialData, isDemo = false }: ScanDetailViewPr
               <Cloud className="w-3.5 h-3.5" aria-hidden="true" />
               {PROVIDER_LABELS[scan.provider]}
             </span>
-            {isDemo && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-[var(--surface-subtle)] border border-[var(--border)]">
-                Demo məlumatı
-              </span>
-            )}
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[var(--surface-subtle)] border border-[var(--border)]">
+              <Building2 className="w-3.5 h-3.5 text-[var(--accent)]" aria-hidden="true" />
+              {scan.organizationName}
+            </span>
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-[var(--surface-subtle)] border border-[var(--border)] text-[var(--muted)]">
+              <Clock className="w-3.5 h-3.5 text-[var(--warning)]" aria-hidden="true" />
+              {formatRemainingTtlAz(scan.expiresAt)}
+            </span>
           </div>
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--muted)]">
@@ -120,6 +157,19 @@ export function ScanDetailView({ initialData, isDemo = false }: ScanDetailViewPr
           >
             <Download className="w-3.5 h-3.5" aria-hidden="true" />
             Hesabatı yüklə (.json)
+          </button>
+          <button
+            type="button"
+            onClick={handleDelete}
+            disabled={deleting}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-xs font-medium text-[var(--danger)] hover:border-[var(--danger)] cursor-pointer transition-colors disabled:opacity-60"
+          >
+            {deleting ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+            ) : (
+              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+            )}
+            Hesabatı sil
           </button>
         </div>
       </div>
@@ -199,11 +249,9 @@ export function ScanDetailView({ initialData, isDemo = false }: ScanDetailViewPr
             </p>
           ) : (
             <p className="text-sm text-[var(--muted)]">
-              Bu skan üçün AI xülasəsi yaradılmayıb. Avtomatik AI xülasəsini (Google Gemini və ya Anthropic Claude) aktivləşdirmək üçün{" "}
-              <code className="px-1.5 py-0.5 rounded bg-[var(--surface-subtle)] font-mono text-xs">
-                AI_API_KEY
-              </code>{" "}
-              mühit dəyişənini təyin edin.
+              {findings.length === 0
+                ? "Bu skanda israfçı resurs tapılmadığı üçün AI xülasəsi tələb olunmadı."
+                : "Bu skan üçün AI xülasəsi yaradılmayıb. AI_API_KEY konfiqurasiyasını yoxlayın."}
             </p>
           )}
         </section>

@@ -1,0 +1,11 @@
+lineItem/ResourceId,resource_name,lineItem/ProductCode,product/instanceType,attached_to,lineItem/UnblendedCost,avg_cpu
+arn:aws:ec2:eu-central-1:901234567890:instance/i-0mlfeature01,ml-feature-worker-01,AmazonEC2,m6i.4xlarge,,510.00,7.8
+arn:aws:ec2:eu-central-1:901234567890:instance/i-0mlfeature01,ml-feature-worker-01,AmazonEC2,m6i.4xlarge,,130.00,7.8
+arn:aws:ec2:eu-central-1:901234567890:instance/i-0searchnode02,staging-search-node,AmazonEC2,c6i.4xlarge,,460.00,11.2
+arn:aws:ec2:eu-central-1:901234567890:volume/vol-0io2decomm,decommissioned-io2-vol,Amazon EBS Volume,io2,,184.00,
+arn:aws:ec2:eu-central-1:901234567890:volume/vol-0gp3orphan,orphan-analytics-gp3,Amazon EBS Volume,gp3,,112.50,
+arn:aws:ec2:eu-central-1:901234567890:elastic-ip/eipalloc-0bastion,unused-bastion-eip,Elastic IP,standard,,3.65,
+arn:aws:ec2:eu-central-1:901234567890:elastic-ip/eipalloc-0ingress,legacy-ingress-eip,Elastic IP,standard,,3.65,
+arn:aws:ec2:eu-central-1:901234567890:instance/i-0987654321prod,prod-checkout-ec2,AmazonEC2,c6i.2xlarge,,390.00,58.0
+arn:aws:ec2:eu-central-1:901234567890:volume/vol-0pgprod01,prod-pg-ebs-vol,Amazon EBS Volume,gp3,i-0987654321prod,96.00,
+arn:aws:ec2:eu-central-1:901234567890:elastic-ip/eipalloc-0albprod,prod-alb-eip,Elastic IP,standard,eni-0123456789alb,3.65,

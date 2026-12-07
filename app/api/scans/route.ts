@@ -1,9 +1,10 @@
 import { connection, type NextRequest } from "next/server";
+import { getAuthContext } from "@/lib/business/auth-service";
 import {
   CsvUploadError,
   decodeUploadedCsvBytes,
 } from "@/lib/business/csv-upload";
-import { createScan, listScans } from "@/lib/business/scan-service";
+import { createScan, listScansForUser } from "@/lib/business/scan-service";
 import { jsonWithCors, optionsResponse } from "@/lib/http/cors";
 
 export async function OPTIONS(request: NextRequest) {
@@ -12,9 +13,38 @@ export async function OPTIONS(request: NextRequest) {
 
 export async function GET(request: NextRequest) {
   await connection();
+
+  const auth = await getAuthContext();
+  if (!auth) {
+    return jsonWithCors(
+      { error: "Daxil olmaq tələb olunur." },
+      { status: 401, headers: { "Cache-Control": "no-store" } },
+      request
+    );
+  }
+
+  const orgParam =
+    request.nextUrl.searchParams.get("organizationId")?.trim() || undefined;
+  if (
+    orgParam &&
+    !auth.organizations.some((org) => org.id === orgParam)
+  ) {
+    return jsonWithCors(
+      { error: "Seçilmiş təşkilata giriş icazəniz yoxdur." },
+      { status: 403 },
+      request
+    );
+  }
+
   try {
-    const scans = await listScans();
-    return jsonWithCors(scans, { status: 200 }, request);
+    const scans = await listScansForUser(auth.user.id, {
+      organizationId: orgParam,
+    });
+    return jsonWithCors(
+      scans,
+      { status: 200, headers: { "Cache-Control": "no-store" } },
+      request
+    );
   } catch (err) {
     console.error("GET /api/scans failed:", err);
     return jsonWithCors(
@@ -29,6 +59,17 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  await connection();
+
+  const auth = await getAuthContext();
+  if (!auth) {
+    return jsonWithCors(
+      { error: "Skan başlatmaq üçün daxil olun." },
+      { status: 401 },
+      request
+    );
+  }
+
   let formData: FormData;
   try {
     formData = await request.formData();
@@ -36,6 +77,36 @@ export async function POST(request: NextRequest) {
     return jsonWithCors(
       { error: "CSV faylı boşdur." },
       { status: 400 },
+      request
+    );
+  }
+
+  const requestedOrgField = formData.get("organizationId");
+  const requestedOrgId =
+    typeof requestedOrgField === "string" && requestedOrgField.trim().length > 0
+      ? requestedOrgField.trim()
+      : auth.activeOrganizationId;
+
+  const targetOrg =
+    auth.organizations.find((org) => org.id === requestedOrgId) ??
+    auth.organizations[0] ??
+    null;
+
+  if (!targetOrg) {
+    return jsonWithCors(
+      { error: "Skan yaratmaq üçün aktiv təşkilat tapılmadı." },
+      { status: 400 },
+      request
+    );
+  }
+
+  if (
+    requestedOrgId &&
+    !auth.organizations.some((org) => org.id === requestedOrgId)
+  ) {
+    return jsonWithCors(
+      { error: "Seçilmiş təşkilata giriş icazəniz yoxdur." },
+      { status: 403 },
       request
     );
   }
@@ -88,7 +159,13 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const result = await createScan(fileName, csvText);
+    const result = await createScan({
+      userId: auth.user.id,
+      organizationId: targetOrg.id,
+      organizationName: targetOrg.name,
+      fileName,
+      csvText,
+    });
     const location = new URL(
       `/api/scans/${result.scan.id}`,
       request.url

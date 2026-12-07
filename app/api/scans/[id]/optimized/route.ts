@@ -1,5 +1,6 @@
 import { connection, type NextRequest } from "next/server";
-import { getOptimizedScan } from "@/lib/business/scan-service";
+import { getAuthContext } from "@/lib/business/auth-service";
+import { getOptimizedScanForUser } from "@/lib/business/scan-service";
 import {
   emptyWithCors,
   isValidUuid,
@@ -16,19 +17,29 @@ export async function GET(
   ctx: RouteContext<"/api/scans/[id]/optimized">
 ) {
   await connection();
+
+  const auth = await getAuthContext();
+  if (!auth) {
+    return jsonWithCors(
+      { error: "Daxil olmaq tələb olunur." },
+      { status: 401 },
+      request
+    );
+  }
+
   const { id } = await ctx.params;
   if (!isValidUuid(id)) {
     return emptyWithCors(404, request);
   }
 
   try {
-    const result = await getOptimizedScan(id);
+    const result = await getOptimizedScanForUser(id, auth.user.id);
     if (!result) {
       return emptyWithCors(404, request);
     }
     return jsonWithCors(
       result,
-      { status: 200, headers: { "X-Cache": "BYPASS" } },
+      { status: 200, headers: { "X-Cache": "BYPASS", "Cache-Control": "no-store" } },
       request
     );
   } catch (err) {

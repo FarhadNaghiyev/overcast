@@ -18,14 +18,38 @@ export function formatPercent(part: number, total: number): string {
 export function formatDateTimeAz(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return new Intl.DateTimeFormat("az-AZ", {
-    year: "numeric",
-    month: "short",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "UTC",
-  }).format(d) + " UTC";
+  return (
+    new Intl.DateTimeFormat("az-AZ", {
+      year: "numeric",
+      month: "short",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: "UTC",
+    }).format(d) + " UTC"
+  );
+}
+
+export function formatRemainingTtlAz(
+  expiresAtIso: string,
+  nowMs = Date.now()
+): string {
+  const expiresMs = new Date(expiresAtIso).getTime();
+  if (Number.isNaN(expiresMs)) return "24 saat";
+  const diffMs = expiresMs - nowMs;
+  if (diffMs <= 0) return "Müddəti bitib";
+
+  const totalMinutes = Math.ceil(diffMs / 60_000);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+
+  if (hours <= 0) {
+    return `${minutes} dəq qalıb`;
+  }
+  if (minutes === 0) {
+    return `${hours} saat qalıb`;
+  }
+  return `${hours} saat ${minutes} dəq qalıb`;
 }
 
 export const CATEGORY_LABELS: Record<FindingCategory, string> = {

@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, it } from "node:test";
 import { gzipSync } from "node:zlib";
 import {
@@ -12,6 +14,12 @@ import {
   MAX_CSV_BYTES,
 } from "../lib/business/csv-upload";
 import { TtlMemoryCache } from "../lib/business/findings-cache";
+import {
+  generateSessionToken,
+  hashPassword,
+  hashSessionToken,
+  verifyPassword,
+} from "../lib/business/password";
 import { SAMPLE_AWS_CSV, SAMPLE_AZURE_CSV } from "../lib/business/sample-csvs";
 import {
   evaluateWasteRules,
@@ -19,7 +27,13 @@ import {
   oversizedVmRule,
   unattachedDiskRule,
 } from "../lib/business/waste-rules";
+import {
+  roundCurrency,
+  SCAN_RETENTION_HOURS,
+  SCAN_TTL_MS,
+} from "../lib/core/types";
 import { isValidUuid } from "../lib/http/cors";
+import { formatRemainingTtlAz } from "../lib/ui/format";
 
 describe("CostCsvParser", () => {
   it("parses Azure CSV, aggregates duplicate ResourceIds, and falls back ResourceName", () => {
@@ -197,14 +211,18 @@ describe("AiSummaryService & Helpers", () => {
     }
   });
 
-  it("resolves Gemini for AIza keys and Anthropic for sk-ant keys", () => {
+  it("resolves Gemini for AIza/AQ. keys (upgrading deprecated 2.5-flash) and Anthropic for sk-ant keys", () => {
     assert.deepEqual(resolveAiProvider("AIzaSyTestKey", "claude-haiku-4-5"), {
       provider: "gemini",
-      model: "gemini-2.5-flash",
+      model: "gemini-3.5-flash-lite",
     });
-    assert.deepEqual(resolveAiProvider("AIzaSyTestKey", "gemini-2.5-flash-lite"), {
+    assert.deepEqual(resolveAiProvider("AQ.Ab8TestKey", "gemini-2.5-flash"), {
       provider: "gemini",
-      model: "gemini-2.5-flash-lite",
+      model: "gemini-3.5-flash-lite",
+    });
+    assert.deepEqual(resolveAiProvider("AIzaSyTestKey", "gemini-3.5-flash-lite"), {
+      provider: "gemini",
+      model: "gemini-3.5-flash-lite",
     });
     assert.deepEqual(resolveAiProvider("sk-ant-test", "claude-haiku-4-5"), {
       provider: "anthropic",
@@ -245,5 +263,92 @@ describe("CsvUpload decoding & gzip compression", () => {
       () => decodeUploadedCsvBytes(gz, "gzip"),
       (err: unknown) => err instanceof CsvUploadError && err.status === 413
     );
+  });
+});
+
+describe("Password hashing & Session tokens", () => {
+  it("hashes and verifies passwords with scrypt and generates sha256 session tokens", async () => {
+    const hash = await hashPassword("SuperSecret123!");
+    assert.ok(hash.includes(":"));
+    assert.equal(await verifyPassword("SuperSecret123!", hash), true);
+    assert.equal(await verifyPassword("WrongPassword", hash), false);
+    assert.equal(await verifyPassword("SuperSecret123!", "invalid-format"), false);
+
+    const token = generateSessionToken();
+    assert.equal(token.length, 64);
+    assert.equal(hashSessionToken(token).length, 64);
+    assert.notEqual(hashSessionToken(token), token);
+  });
+});
+
+describe("Mock CSV fixtures & 24h TTL helpers", () => {
+  it("scans mock-csv/azure-enterprise-production.csv accurately", () => {
+    const csv = readFileSync(
+      path.join(process.cwd(), "mock-csv", "azure-enterprise-production.csv"),
+      "utf8"
+    );
+    const { provider, records } = parseCostCsv(csv);
+    assert.equal(provider, "azure");
+    assert.equal(records.length, 10);
+
+    const findings = evaluateWasteRules(records);
+    assert.equal(findings.length, 6);
+    assert.equal(
+      roundCurrency(records.reduce((sum, r) => sum + r.monthlyCost, 0)),
+      2508.3
+    );
+    assert.equal(
+      roundCurrency(findings.reduce((sum, f) => sum + f.estimatedMonthlySavings, 0)),
+      904.1
+    );
+    assert.equal(findings[0].resourceName, "bi-reporting-vm");
+    assert.equal(findings[0].estimatedMonthlySavings, 460);
+  });
+
+  it("scans mock-csv/aws-cur-production.csv accurately", () => {
+    const csv = readFileSync(
+      path.join(process.cwd(), "mock-csv", "aws-cur-production.csv"),
+      "utf8"
+    );
+    const { provider, records } = parseCostCsv(csv);
+    assert.equal(provider, "aws");
+    assert.equal(records.length, 9);
+
+    const findings = evaluateWasteRules(records);
+    assert.equal(findings.length, 6);
+    assert.equal(
+      roundCurrency(records.reduce((sum, r) => sum + r.monthlyCost, 0)),
+      1893.45
+    );
+    assert.equal(
+      roundCurrency(findings.reduce((sum, f) => sum + f.estimatedMonthlySavings, 0)),
+      853.8
+    );
+    assert.equal(findings[0].resourceName, "ml-feature-worker-01");
+    assert.equal(findings[0].estimatedMonthlySavings, 320);
+  });
+
+  it("returns zero findings for mock-csv/azure-clean-optimized.csv", () => {
+    const csv = readFileSync(
+      path.join(process.cwd(), "mock-csv", "azure-clean-optimized.csv"),
+      "utf8"
+    );
+    const { provider, records } = parseCostCsv(csv);
+    assert.equal(provider, "azure");
+    assert.equal(records.length, 4);
+    const findings = evaluateWasteRules(records);
+    assert.equal(findings.length, 0);
+  });
+
+  it("enforces 24h TTL constants and formats remaining TTL cleanly", () => {
+    assert.equal(SCAN_RETENTION_HOURS, 24);
+    assert.equal(SCAN_TTL_MS, 24 * 60 * 60 * 1000);
+
+    const now = Date.UTC(2026, 11, 7, 12, 0, 0);
+    const future = new Date(now + (5 * 60 + 30) * 60_000).toISOString();
+    assert.equal(formatRemainingTtlAz(future, now), "5 saat 30 dəq qalıb");
+
+    const expired = new Date(now - 1000).toISOString();
+    assert.equal(formatRemainingTtlAz(expired, now), "Müddəti bitib");
   });
 });

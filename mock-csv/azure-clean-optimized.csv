@@ -1,0 +1,5 @@
+ResourceId,ResourceName,ResourceType,MeterSubCategory,ManagedBy,CostInBillingCurrency,AvgCpuPercent
+/subscriptions/prod-clean/resourceGroups/core/providers/Microsoft.Compute/disks/prod-db-disk-01,prod-db-disk-01,Managed Disk,Premium SSD P20,/subscriptions/prod-clean/vms/prod-db-01,180.00,
+/subscriptions/prod-clean/resourceGroups/core/providers/Microsoft.Compute/virtualMachines/prod-db-01,prod-db-01,Virtual Machine,Standard_D8s_v5,,520.00,72.4
+/subscriptions/prod-clean/resourceGroups/core/providers/Microsoft.Compute/virtualMachines/prod-api-02,prod-api-02,Virtual Machine,Standard_D4s_v5,,240.00,45.8
+/subscriptions/prod-clean/resourceGroups/net/providers/Microsoft.Network/publicIPAddresses/prod-gw-ip,prod-gw-ip,Public IP,Standard Static,/subscriptions/prod-clean/appgw/prod-gw,4.20,

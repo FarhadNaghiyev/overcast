@@ -1,5 +1,6 @@
 import { connection, type NextRequest } from "next/server";
-import { getFindingsCached } from "@/lib/business/scan-service";
+import { getAuthContext } from "@/lib/business/auth-service";
+import { getFindingsCachedForUser } from "@/lib/business/scan-service";
 import {
   emptyWithCors,
   isValidUuid,
@@ -16,19 +17,32 @@ export async function GET(
   ctx: RouteContext<"/api/scans/[id]/findings">
 ) {
   await connection();
+
+  const auth = await getAuthContext();
+  if (!auth) {
+    return jsonWithCors(
+      { error: "Daxil olmaq tələb olunur." },
+      { status: 401 },
+      request
+    );
+  }
+
   const { id } = await ctx.params;
   if (!isValidUuid(id)) {
     return emptyWithCors(404, request);
   }
 
   try {
-    const { findings, cacheStatus } = await getFindingsCached(id);
+    const { findings, cacheStatus } = await getFindingsCachedForUser(
+      id,
+      auth.user.id
+    );
     if (!findings) {
       return emptyWithCors(404, request, { "X-Cache": cacheStatus });
     }
     return jsonWithCors(
       findings,
-      { status: 200, headers: { "X-Cache": cacheStatus } },
+      { status: 200, headers: { "X-Cache": cacheStatus, "Cache-Control": "no-store" } },
       request
     );
   } catch (err) {

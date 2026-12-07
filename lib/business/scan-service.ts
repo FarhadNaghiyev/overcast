@@ -1,26 +1,38 @@
+import "server-only";
+
 import crypto from "node:crypto";
-import type {
-  FindingDto,
-  ScanDetailDto,
-  ScanDocument,
-  ScanSummaryDto,
+import {
+  SCAN_TTL_MS,
+  type FindingDto,
+  type ScanDetailDto,
+  type ScanDocument,
+  type ScanSummaryDto,
 } from "../core/types";
 import { roundCurrency, toScanDetail } from "../core/types";
 import {
-  getScanById,
+  deleteScanByIdForUser,
+  getScanByIdForUser,
   insertScan,
-  listRecentScans,
+  listUserScans,
+  purgeExpiredScans,
 } from "../dal/scan-repository";
 import { summarizeFindings } from "./ai-summary-service";
 import { parseCostCsv } from "./cost-csv-parser";
 import { getFindingsCache, type CacheStatus } from "./findings-cache";
 import { evaluateWasteRules } from "./waste-rules";
 
+export interface CreateScanInput {
+  userId: string;
+  organizationId: string;
+  organizationName: string;
+  fileName: string;
+  csvText: string;
+}
+
 export async function createScan(
-  fileName: string,
-  csvText: string
+  input: CreateScanInput
 ): Promise<ScanDetailDto> {
-  const { provider, records } = parseCostCsv(csvText);
+  const { provider, records } = parseCostCsv(input.csvText);
   const findings = evaluateWasteRules(records);
 
   const totalMonthlyCost = roundCurrency(
@@ -32,39 +44,57 @@ export async function createScan(
 
   const aiSummary = await summarizeFindings(findings, totalMonthlySavings);
 
+  const createdAt = new Date();
+  const expiresAt = new Date(createdAt.getTime() + SCAN_TTL_MS);
+
   const scan: ScanDocument = {
     id: crypto.randomUUID(),
-    fileName,
+    userId: input.userId,
+    organizationId: input.organizationId,
+    organizationName: input.organizationName,
+    fileName: input.fileName,
     provider,
-    createdAt: new Date(),
+    createdAt,
+    expiresAt,
     totalMonthlyCost,
     totalMonthlySavings,
     aiSummary,
     findings,
   };
 
+  await purgeExpiredScans().catch(() => 0);
   await insertScan(scan);
   return toScanDetail(scan);
 }
 
-export async function listScans(): Promise<ScanSummaryDto[]> {
-  return listRecentScans(100);
+export async function listScansForUser(
+  userId: string,
+  options?: { organizationId?: string; limit?: number }
+): Promise<ScanSummaryDto[]> {
+  await purgeExpiredScans().catch(() => 0);
+  return listUserScans(userId, options);
 }
 
-export async function getScan(id: string): Promise<ScanDetailDto | null> {
-  const doc = await getScanById(id);
+export async function getScanForUser(
+  id: string,
+  userId: string
+): Promise<ScanDetailDto | null> {
+  const doc = await getScanByIdForUser(id, userId);
   return doc ? toScanDetail(doc) : null;
 }
 
-export async function getFindingsCached(id: string): Promise<{
+export async function getFindingsCachedForUser(
+  id: string,
+  userId: string
+): Promise<{
   findings: FindingDto[] | null;
   cacheStatus: CacheStatus;
 }> {
   const cache = getFindingsCache();
   const { value, cacheStatus } = await cache.getOrCreate(
-    `findings:${id}`,
+    `findings:${userId}:${id}`,
     async () => {
-      const doc = await getScanById(id);
+      const doc = await getScanByIdForUser(id, userId);
       return doc ? doc.findings : null;
     }
   );
@@ -75,14 +105,23 @@ export async function getFindingsCached(id: string): Promise<{
  * Intentionally bypasses the in-memory cache and returns findings sorted
  * by estimatedMonthlySavings descending.
  */
-export async function getOptimizedScan(
-  id: string
+export async function getOptimizedScanForUser(
+  id: string,
+  userId: string
 ): Promise<ScanDetailDto | null> {
-  const doc = await getScanById(id);
+  const doc = await getScanByIdForUser(id, userId);
   if (!doc) return null;
 
   const sortedFindings = [...doc.findings].sort(
     (a, b) => b.estimatedMonthlySavings - a.estimatedMonthlySavings
   );
   return toScanDetail(doc, sortedFindings);
+}
+
+export async function deleteScanForUser(
+  id: string,
+  userId: string
+): Promise<boolean> {
+  getFindingsCache().invalidate(`findings:${userId}:${id}`);
+  return deleteScanByIdForUser(id, userId);
 }

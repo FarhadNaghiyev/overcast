@@ -1,10 +1,11 @@
 import { MongoClient, type Db } from "mongodb";
-import { seedDemoScan } from "./demo-seeder";
 
 declare global {
   var __overcastMongoClientPromise: Promise<MongoClient> | undefined;
   var __overcastMongoInitPromise: Promise<void> | undefined;
 }
+
+const LEGACY_DEMO_SCAN_ID = "00000000-0000-0000-0000-00000000de40";
 
 function getMongoUri(): string {
   return process.env.MONGODB_URI?.trim() || "mongodb://127.0.0.1:27017/overcast";
@@ -49,10 +50,31 @@ export async function ensureDbReady(): Promise<Db> {
 
   if (!globalThis.__overcastMongoInitPromise) {
     globalThis.__overcastMongoInitPromise = (async () => {
+      const users = db.collection("users");
+      await users.createIndex({ id: 1 }, { unique: true });
+      await users.createIndex({ email: 1 }, { unique: true });
+
+      const sessions = db.collection("sessions");
+      await sessions.createIndex({ tokenHash: 1 }, { unique: true });
+      await sessions.createIndex({ userId: 1 });
+      await sessions.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+
+      const organizations = db.collection("organizations");
+      await organizations.createIndex({ id: 1 }, { unique: true });
+      await organizations.createIndex({ ownerId: 1 });
+      await organizations.createIndex({ "members.email": 1 });
+      await organizations.createIndex({ "members.userId": 1 });
+
       const scans = db.collection("scans");
       await scans.createIndex({ id: 1 }, { unique: true });
-      await scans.createIndex({ createdAt: -1 });
-      await seedDemoScan(db);
+      await scans.createIndex({ userId: 1, createdAt: -1 });
+      await scans.createIndex({ userId: 1, organizationId: 1, createdAt: -1 });
+      await scans.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+
+      // Remove legacy unauthenticated/demo scan documents so user isolation is strict.
+      await scans.deleteMany({
+        $or: [{ id: LEGACY_DEMO_SCAN_ID }, { userId: { $exists: false } }],
+      });
     })().catch((err) => {
       globalThis.__overcastMongoInitPromise = undefined;
       throw err;

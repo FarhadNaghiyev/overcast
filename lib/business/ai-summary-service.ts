@@ -5,7 +5,8 @@ const ANTHROPIC_VERSION = "2023-06-01";
 const GEMINI_ENDPOINT_BASE =
   "https://generativelanguage.googleapis.com/v1beta/models";
 const DEFAULT_ANTHROPIC_MODEL = "claude-haiku-4-5";
-const DEFAULT_GEMINI_MODEL = "gemini-2.5-flash";
+const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
+const DEPRECATED_GEMINI_MODELS = new Set(["gemini-2.5-flash"]);
 const REQUEST_TIMEOUT_MS = 15_000;
 
 export function resolveAiProvider(
@@ -13,14 +14,20 @@ export function resolveAiProvider(
   configuredModel?: string
 ): { provider: "gemini" | "anthropic"; model: string } {
   const trimmedModel = configuredModel?.trim() || "";
+  const isGoogleKey = apiKey.startsWith("AIza") || apiKey.startsWith("AQ.");
   const isGemini =
-    apiKey.startsWith("AIza") || trimmedModel.toLowerCase().startsWith("gemini");
+    isGoogleKey || trimmedModel.toLowerCase().startsWith("gemini");
 
   if (isGemini) {
-    const model =
+    let model =
       trimmedModel && trimmedModel.toLowerCase().startsWith("gemini")
         ? trimmedModel
         : DEFAULT_GEMINI_MODEL;
+
+    if (DEPRECATED_GEMINI_MODELS.has(model.toLowerCase())) {
+      model = DEFAULT_GEMINI_MODEL;
+    }
+
     return { provider: "gemini", model };
   }
 
@@ -67,24 +74,28 @@ export async function summarizeFindings(
             "x-goog-api-key": apiKey,
           },
           body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: { maxOutputTokens: 300 },
+            contents: [{ role: "user", parts: [{ text: prompt }] }],
+            generationConfig: { maxOutputTokens: 1024 },
           }),
           signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
         }
       );
 
       if (!response.ok) {
+        console.warn(`Gemini summary request failed with status ${response.status}`);
         return null;
       }
 
       const payload = (await response.json()) as {
         candidates?: Array<{
-          content?: { parts?: Array<{ text?: string }> };
+          content?: {
+            parts?: Array<{ text?: string; thought?: boolean }>;
+          };
         }>;
       };
       const text = payload.candidates?.[0]?.content?.parts
-        ?.map((p) => p.text ?? "")
+        ?.filter((p) => !p.thought)
+        .map((p) => p.text ?? "")
         .join("")
         .trim();
       return text || null;
@@ -99,13 +110,16 @@ export async function summarizeFindings(
       },
       body: JSON.stringify({
         model,
-        max_tokens: 300,
+        max_tokens: 400,
         messages: [{ role: "user", content: prompt }],
       }),
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
 
     if (!response.ok) {
+      console.warn(
+        `Anthropic summary request failed with status ${response.status}`
+      );
       return null;
     }
 
@@ -114,7 +128,8 @@ export async function summarizeFindings(
     };
     const text = payload.content?.[0]?.text?.trim();
     return text || null;
-  } catch {
+  } catch (err) {
+    console.warn("AI summary generation error:", err instanceof Error ? err.message : "unknown");
     return null;
   }
 }

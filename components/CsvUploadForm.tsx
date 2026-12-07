@@ -4,7 +4,9 @@ import { useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
+  Building2,
   CheckCircle2,
+  Clock,
   Download,
   FileSpreadsheet,
   Loader2,
@@ -15,6 +17,11 @@ import type { ScanDetailDto } from "@/lib/core/types";
 
 const MAX_BYTES = 20_000_000;
 const GZIP_THRESHOLD_BYTES = 256 * 1024;
+
+interface CsvUploadFormProps {
+  activeOrganizationId: string | null;
+  activeOrganizationName: string | null;
+}
 
 function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -51,7 +58,10 @@ async function prepareUploadFile(file: File): Promise<{
   return { payloadFile: file, compressed: false };
 }
 
-export function CsvUploadForm() {
+export function CsvUploadForm({
+  activeOrganizationId,
+  activeOrganizationName,
+}: CsvUploadFormProps) {
   const router = useRouter();
   const inputId = useId();
   const headingId = useId();
@@ -98,7 +108,7 @@ export function CsvUploadForm() {
     setStatusMessage(
       file.size >= GZIP_THRESHOLD_BYTES
         ? "CSV faylı sıxılır, göndərilir və israf qaydaları yoxlanılır..."
-        : "CSV faylı analiz olunur və israf qaydaları yoxlanılır..."
+        : "CSV faylı analiz olunur, AI xülasəsi hazırlanır..."
     );
 
     try {
@@ -106,6 +116,9 @@ export function CsvUploadForm() {
       const formData = new FormData();
       formData.append("file", payloadFile);
       formData.append("originalFileName", file.name);
+      if (activeOrganizationId) {
+        formData.append("organizationId", activeOrganizationId);
+      }
       if (compressed) {
         formData.append("encoding", "gzip");
       }
@@ -114,6 +127,11 @@ export function CsvUploadForm() {
         method: "POST",
         body: formData,
       });
+
+      if (res.status === 401) {
+        router.push("/login");
+        return;
+      }
 
       const payload = (await res.json().catch(() => null)) as
         | ScanDetailDto
@@ -156,7 +174,7 @@ export function CsvUploadForm() {
       aria-labelledby={headingId}
       className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-sm"
     >
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
         <div>
           <h2 id={headingId} className="text-lg font-semibold tracking-tight">
             Yeni bulud xərc skanı başlat
@@ -164,6 +182,19 @@ export function CsvUploadForm() {
           <p id={helpId} className="text-sm text-[var(--muted)] mt-0.5">
             Azure Cost Management və ya AWS CUR (<code>.csv</code>, maks. 20 MB) faylını yükləyin.
           </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          {activeOrganizationName && (
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-subtle)] font-medium text-[var(--foreground)]">
+              <Building2 className="w-3.5 h-3.5 text-[var(--accent)]" aria-hidden="true" />
+              {activeOrganizationName}
+            </span>
+          )}
+          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-subtle)] text-[var(--muted)]">
+            <Clock className="w-3.5 h-3.5 text-[var(--warning)]" aria-hidden="true" />
+            24 saat saxlanılır
+          </span>
         </div>
       </div>
 

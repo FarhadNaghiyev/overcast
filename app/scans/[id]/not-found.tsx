@@ -9,11 +9,11 @@ export default function ScanNotFound() {
       </div>
       <h1 className="text-xl font-bold">Skan tapılmadı</h1>
       <p className="text-sm text-[var(--muted)]">
-        Axtardığınız skan ID-si mövcud deyil və ya yanlış UUID formatındadır.
+        Axtardığınız skan mövcud deyil, 24 saatlıq saxlama müddəti bitib və ya bu hesaba aid deyil.
       </p>
       <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
         <Link
-          href="/"
+          href="/dashboard"
           className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-fg)] text-sm font-semibold"
         >
           <ArrowLeft className="w-4 h-4" aria-hidden="true" />

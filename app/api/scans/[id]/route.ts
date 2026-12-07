@@ -1,5 +1,6 @@
 import { connection, type NextRequest } from "next/server";
-import { getScan } from "@/lib/business/scan-service";
+import { getAuthContext } from "@/lib/business/auth-service";
+import { deleteScanForUser, getScanForUser } from "@/lib/business/scan-service";
 import {
   emptyWithCors,
   isValidUuid,
@@ -16,21 +17,71 @@ export async function GET(
   ctx: RouteContext<"/api/scans/[id]">
 ) {
   await connection();
+
+  const auth = await getAuthContext();
+  if (!auth) {
+    return jsonWithCors(
+      { error: "Daxil olmaq tələb olunur." },
+      { status: 401 },
+      request
+    );
+  }
+
   const { id } = await ctx.params;
   if (!isValidUuid(id)) {
     return emptyWithCors(404, request);
   }
 
   try {
-    const result = await getScan(id);
+    const result = await getScanForUser(id, auth.user.id);
     if (!result) {
       return emptyWithCors(404, request);
     }
-    return jsonWithCors(result, { status: 200 }, request);
+    return jsonWithCors(
+      result,
+      { status: 200, headers: { "Cache-Control": "no-store" } },
+      request
+    );
   } catch (err) {
     console.error(`GET /api/scans/${id} failed:`, err);
     return jsonWithCors(
       { error: "Verilənlər bazası əlçatan deyil." },
+      { status: 503 },
+      request
+    );
+  }
+}
+
+export async function DELETE(
+  request: NextRequest,
+  ctx: RouteContext<"/api/scans/[id]">
+) {
+  await connection();
+
+  const auth = await getAuthContext();
+  if (!auth) {
+    return jsonWithCors(
+      { error: "Daxil olmaq tələb olunur." },
+      { status: 401 },
+      request
+    );
+  }
+
+  const { id } = await ctx.params;
+  if (!isValidUuid(id)) {
+    return emptyWithCors(404, request);
+  }
+
+  try {
+    const deleted = await deleteScanForUser(id, auth.user.id);
+    if (!deleted) {
+      return emptyWithCors(404, request);
+    }
+    return jsonWithCors({ ok: true }, { status: 200 }, request);
+  } catch (err) {
+    console.error(`DELETE /api/scans/${id} failed:`, err);
+    return jsonWithCors(
+      { error: "Skan silinərkən xəta baş verdi." },
       { status: 503 },
       request
     );

@@ -1,11 +1,11 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { AlertTriangle } from "lucide-react";
 import Link from "next/link";
+import { AlertTriangle } from "lucide-react";
 import { ScanDetailView } from "@/components/ScanDetailView";
-import { getOptimizedScan } from "@/lib/business/scan-service";
-import { DEMO_SCAN_ID } from "@/lib/dal/demo-seeder";
+import { requireAuthContext } from "@/lib/business/auth-service";
+import { getOptimizedScanForUser } from "@/lib/business/scan-service";
 import { isValidUuid } from "@/lib/http/cors";
 
 async function ScanDetailLoader({
@@ -14,6 +14,7 @@ async function ScanDetailLoader({
   params: Promise<{ id: string }>;
 }) {
   await connection();
+  const auth = await requireAuthContext();
   const { id } = await params;
 
   if (!isValidUuid(id)) {
@@ -23,7 +24,7 @@ async function ScanDetailLoader({
   let data = null;
   let dbUnavailable = false;
   try {
-    data = await getOptimizedScan(id);
+    data = await getOptimizedScanForUser(id, auth.user.id);
   } catch {
     dbUnavailable = true;
   }
@@ -39,7 +40,7 @@ async function ScanDetailLoader({
           Skan məlumatlarını oxumaq mümkün olmadı. MongoDB bağlantısını yoxlayıb səhifəni yeniləyin.
         </p>
         <Link
-          href="/"
+          href="/dashboard"
           className="inline-flex items-center px-4 py-2 rounded-lg bg-[var(--surface-subtle)] border border-[var(--border)] text-xs font-medium"
         >
           İdarə panelinə qayıt
@@ -52,7 +53,7 @@ async function ScanDetailLoader({
     notFound();
   }
 
-  return <ScanDetailView initialData={data} isDemo={id === DEMO_SCAN_ID} />;
+  return <ScanDetailView initialData={data} />;
 }
 
 function ScanDetailSkeleton() {
