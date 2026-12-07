@@ -1,0 +1,12 @@
+ResourceId,MeterCategory,Sku,AttachedTo,PreTaxCost,AvgCpu
+/subscriptions/dev-01/resourceGroups/dev/providers/Microsoft.Compute/disks/dev-feature-41-disk,Managed Disk,Premium_LRS,,64.00,
+/subscriptions/dev-01/resourceGroups/qa/providers/Microsoft.Compute/disks/qa-temp-dump-disk,Managed Disk,StandardSSD_LRS,,92.50,
+/subscriptions/dev-01/resourceGroups/sandbox/providers/Microsoft.Compute/disks/sandbox-os-disk-09,Managed Disk,Standard_LRS,,38.40,
+/subscriptions/dev-01/resourceGroups/uat/providers/Microsoft.Compute/disks/uat-restore-disk,Managed Disk,Premium_LRS,,115.00,
+/subscriptions/dev-01/resourceGroups/dev/providers/Microsoft.Network/publicIPAddresses/dev-ingress-pip,Public IP,Standard,,4.20,
+/subscriptions/dev-01/resourceGroups/qa/providers/Microsoft.Network/publicIPAddresses/qa-bastion-pip,Public IP,Standard,,4.20,
+/subscriptions/dev-01/resourceGroups/temp/providers/Microsoft.Network/publicIPAddresses/temp-test-pip,Public IP,Standard,,4.20,
+/subscriptions/dev-01/resourceGroups/staging/providers/Microsoft.Compute/virtualMachines/staging-worker-vm,Virtual Machine,Standard_D8s_v5,,380.00,8.1
+/subscriptions/dev-01/resourceGroups/qa/providers/Microsoft.Compute/virtualMachines/qa-loadgen-vm,Virtual Machine,Standard_F8s_v2,,290.00,11.0
+/subscriptions/dev-01/resourceGroups/staging/providers/Microsoft.Compute/disks/staging-db-disk,Managed Disk,Premium_LRS,/subscriptions/dev-01/vms/staging-db-vm,140.00,
+/subscriptions/dev-01/resourceGroups/staging/providers/Microsoft.Compute/virtualMachines/staging-api-vm,Virtual Machine,Standard_D4s_v5,,290.00,44.0

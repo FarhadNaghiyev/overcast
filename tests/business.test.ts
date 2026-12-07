@@ -340,6 +340,117 @@ describe("Mock CSV fixtures & 24h TTL helpers", () => {
     assert.equal(findings.length, 0);
   });
 
+  it("scans mock-csv/aws-ml-gpu-heavy.csv accurately", () => {
+    const csv = readFileSync(
+      path.join(process.cwd(), "mock-csv", "aws-ml-gpu-heavy.csv"),
+      "utf8"
+    );
+    const { provider, records } = parseCostCsv(csv);
+    assert.equal(provider, "aws");
+    assert.equal(records.length, 8);
+
+    const findings = evaluateWasteRules(records);
+    assert.equal(findings.length, 5);
+    assert.equal(
+      roundCurrency(records.reduce((sum, r) => sum + r.monthlyCost, 0)),
+      6682.3
+    );
+    assert.equal(
+      roundCurrency(findings.reduce((sum, f) => sum + f.estimatedMonthlySavings, 0)),
+      2328.65
+    );
+    assert.equal(findings[0].resourceName, "gpu-train-node-01");
+    assert.equal(findings[0].estimatedMonthlySavings, 1250);
+  });
+
+  it("scans mock-csv/azure-dev-staging-sprawl.csv with ResourceName fallback", () => {
+    const csv = readFileSync(
+      path.join(process.cwd(), "mock-csv", "azure-dev-staging-sprawl.csv"),
+      "utf8"
+    );
+    const { provider, records } = parseCostCsv(csv);
+    assert.equal(provider, "azure");
+    assert.equal(records.length, 11);
+
+    const findings = evaluateWasteRules(records);
+    assert.equal(findings.length, 9);
+    assert.equal(
+      roundCurrency(records.reduce((sum, r) => sum + r.monthlyCost, 0)),
+      1422.5
+    );
+    assert.equal(
+      roundCurrency(findings.reduce((sum, f) => sum + f.estimatedMonthlySavings, 0)),
+      657.5
+    );
+    assert.equal(findings[0].resourceName, "staging-worker-vm");
+    assert.equal(findings[0].estimatedMonthlySavings, 190);
+  });
+
+  it("returns zero findings for mock-csv/aws-clean-optimized.csv", () => {
+    const csv = readFileSync(
+      path.join(process.cwd(), "mock-csv", "aws-clean-optimized.csv"),
+      "utf8"
+    );
+    const { provider, records } = parseCostCsv(csv);
+    assert.equal(provider, "aws");
+    assert.equal(records.length, 5);
+    assert.equal(
+      roundCurrency(records.reduce((sum, r) => sum + r.monthlyCost, 0)),
+      740.65
+    );
+    const findings = evaluateWasteRules(records);
+    assert.equal(findings.length, 0);
+  });
+
+  it("handles edge cases in mock-csv/azure-edge-cases-billing.csv", () => {
+    const csv = readFileSync(
+      path.join(process.cwd(), "mock-csv", "azure-edge-cases-billing.csv"),
+      "utf8"
+    );
+    const { provider, records } = parseCostCsv(csv);
+    assert.equal(provider, "azure");
+    assert.equal(records.length, 5);
+
+    const findings = evaluateWasteRules(records);
+    assert.equal(findings.length, 3);
+    assert.equal(
+      roundCurrency(records.reduce((sum, r) => sum + r.monthlyCost, 0)),
+      2144.2
+    );
+    assert.equal(
+      roundCurrency(findings.reduce((sum, f) => sum + f.estimatedMonthlySavings, 0)),
+      724.2
+    );
+    assert.equal(findings[0].resourceName, "fin-ledger-vm");
+    assert.equal(findings[0].estimatedMonthlySavings, 620);
+    assert.equal(findings[1].resourceName, "tri-split-disk");
+    assert.equal(findings[1].estimatedMonthlySavings, 100);
+    assert.equal(findings[2].resourceName, "orphan-edge-pip");
+  });
+
+  it("scans mock-csv/aws-startup-saas-mixed.csv accurately", () => {
+    const csv = readFileSync(
+      path.join(process.cwd(), "mock-csv", "aws-startup-saas-mixed.csv"),
+      "utf8"
+    );
+    const { provider, records } = parseCostCsv(csv);
+    assert.equal(provider, "aws");
+    assert.equal(records.length, 14);
+
+    const findings = evaluateWasteRules(records);
+    assert.equal(findings.length, 8);
+    assert.equal(
+      roundCurrency(records.reduce((sum, r) => sum + r.monthlyCost, 0)),
+      3028.45
+    );
+    assert.equal(
+      roundCurrency(findings.reduce((sum, f) => sum + f.estimatedMonthlySavings, 0)),
+      993.8
+    );
+    assert.equal(findings[0].resourceName, "data-etl-spark-01");
+    assert.equal(findings[0].estimatedMonthlySavings, 360);
+  });
+
   it("enforces 24h TTL constants and formats remaining TTL cleanly", () => {
     assert.equal(SCAN_RETENTION_HOURS, 24);
     assert.equal(SCAN_TTL_MS, 24 * 60 * 60 * 1000);

@@ -1,0 +1,15 @@
+lineItem/ResourceId,resource_name,lineItem/ProductCode,product/instanceType,attached_to,lineItem/UnblendedCost,avg_cpu
+arn:aws:ec2:eu-central-1:501234567890:instance/i-0dataetl01,data-etl-spark-01,AmazonEC2,r6i.4xlarge,,720.00,6.1
+arn:aws:ec2:eu-central-1:501234567890:instance/i-0opsjen01,ops-jenkins-runner,AmazonEC2,m6i.2xlarge,,280.00,9.4
+arn:aws:ec2:eu-central-1:501234567890:instance/i-0qaprev01,qa-preview-cluster,AmazonEC2,t3.2xlarge,,210.00,15.2
+arn:aws:ec2:eu-central-1:501234567890:volume/vol-0webold,web-old-assets-gp3,Amazon EBS Volume,gp3,,96.00,
+arn:aws:ec2:eu-central-1:501234567890:volume/vol-0dataio2,data-stale-snapshot-io2,Amazon EBS Volume,io2,,240.00,
+arn:aws:ec2:eu-central-1:501234567890:volume/vol-0opslogs,ops-orphan-logs-vol,Amazon EBS Volume,gp3,,45.50,
+arn:aws:ec2:eu-central-1:501234567890:elastic-ip/eipalloc-0qa1,qa-unused-eip-1,Elastic IP,standard,,3.65,
+arn:aws:ec2:eu-central-1:501234567890:elastic-ip/eipalloc-0web2,web-retired-eip-2,Elastic IP,standard,,3.65,
+arn:aws:ec2:eu-central-1:501234567890:instance/i-0webprod01,web-prod-app-01,AmazonEC2,c6i.2xlarge,,340.00,61.3
+arn:aws:ec2:eu-central-1:501234567890:instance/i-0webprod02,web-prod-app-02,AmazonEC2,c6i.2xlarge,,340.00,58.9
+arn:aws:ec2:eu-central-1:501234567890:instance/i-0kafka01,data-kafka-broker-01,AmazonEC2,r6i.2xlarge,,490.00,47.2
+arn:aws:ec2:eu-central-1:501234567890:volume/vol-0webroot,web-prod-root-vol,Amazon EBS Volume,gp3,i-0webprod01,64.00,
+arn:aws:ec2:eu-central-1:501234567890:volume/vol-0kafkavol,data-kafka-ebs-vol,Amazon EBS Volume,gp3,i-0kafka01,192.00,
+arn:aws:ec2:eu-central-1:501234567890:elastic-ip/eipalloc-0webalb,web-prod-alb-eip,Elastic IP,standard,eni-0webalb,3.65,

@@ -1,0 +1,10 @@
+lineItem/ResourceId,resource_name,lineItem/ProductCode,product/instanceType,attached_to,lineItem/UnblendedCost,avg_cpu
+arn:aws:ec2:us-east-1:712345678901:instance/i-0gputrain01,gpu-train-node-01,AmazonEC2,g5.12xlarge,,1850.00,5.2
+arn:aws:ec2:us-east-1:712345678901:instance/i-0gputrain01,gpu-train-node-01,AmazonEC2,g5.12xlarge,,650.00,5.2
+arn:aws:ec2:us-east-1:712345678901:instance/i-0mleval02,ml-eval-node-02,AmazonEC2,g5.4xlarge,,980.00,14.8
+arn:aws:ec2:us-east-1:712345678901:volume/vol-0datasetio2,dataset-archive-io2,Amazon EBS Volume,io2,,420.00,
+arn:aws:ec2:us-east-1:712345678901:volume/vol-0ckptgp3,checkpoint-gp3-old,Amazon EBS Volume,gp3,,165.00,
+arn:aws:ec2:us-east-1:712345678901:elastic-ip/eipalloc-0mljup,ml-jupyter-eip,Elastic IP,standard,,3.65,
+arn:aws:ec2:us-east-1:712345678901:instance/i-0prodinfgpu,prod-inference-gpu,AmazonEC2,g5.8xlarge,,2370.00,74.5
+arn:aws:ec2:us-east-1:712345678901:volume/vol-0modelwts,model-weights-ebs,Amazon EBS Volume,gp3,i-0prodinfgpu,240.00,
+arn:aws:ec2:us-east-1:712345678901:elastic-ip/eipalloc-0infalb,inference-alb-eip,Elastic IP,standard,eni-0infalb01,3.65,

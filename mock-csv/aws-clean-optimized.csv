@@ -1,0 +1,6 @@
+lineItem/ResourceId,resource_name,lineItem/ProductCode,product/instanceType,attached_to,lineItem/UnblendedCost,avg_cpu
+arn:aws:ec2:eu-west-1:801234567890:instance/i-0coreapi01,prod-core-api-01,AmazonEC2,c6i.2xlarge,,310.00,52.0
+arn:aws:ec2:eu-west-1:801234567890:instance/i-0search02,prod-search-node-02,AmazonEC2,r6i.xlarge,,245.00,68.5
+arn:aws:ec2:eu-west-1:801234567890:volume/vol-0dbprimary,prod-db-primary-vol,Amazon EBS Volume,gp3,i-0coreapi01,128.00,
+arn:aws:ec2:eu-west-1:801234567890:volume/vol-0logs02,prod-logs-vol,Amazon EBS Volume,gp3,i-0search02,54.00,
+arn:aws:ec2:eu-west-1:801234567890:elastic-ip/eipalloc-0natgw01,prod-nat-gw-eip,Elastic IP,standard,eni-0natgw01,3.65,
