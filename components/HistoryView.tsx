@@ -65,7 +65,7 @@ export function HistoryView({
       setScans((prev) => prev.filter((item) => item.id !== id));
       router.refresh();
     } catch {
-      setError("Serverlə əlaqə qurmaq mümkün olmadı.");
+      setError("Bağlantı zamanı xəta baş verdi. Zəhmət olmasa yenidən cəhd edin.");
     } finally {
       setDeletingId(null);
     }
@@ -73,7 +73,7 @@ export function HistoryView({
 
   return (
     <div className="space-y-5">
-      <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+      <div className="bento-card rounded-2xl p-4 sm:p-5 grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
         <div className="md:col-span-5 space-y-1.5">
           <label
             htmlFor={searchId}
@@ -119,7 +119,7 @@ export function HistoryView({
           </select>
         </div>
 
-        <div className="md:col-span-3 flex items-center gap-1.5">
+        <div className="md:col-span-3 flex items-center gap-1 p-1 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)]/80">
           {(["all", "azure", "aws"] as const).map((provider) => {
             const active = providerFilter === provider;
             return (
@@ -128,10 +128,10 @@ export function HistoryView({
                 type="button"
                 onClick={() => setProviderFilter(provider)}
                 aria-pressed={active}
-                className={`flex-1 min-h-11 px-3 rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${
+                className={`flex-1 min-h-9 px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                   active
-                    ? "border-[var(--accent)] bg-[var(--accent)]/10 text-[var(--accent)]"
-                    : "border-[var(--border)] bg-[var(--surface-subtle)] text-[var(--muted)] hover:text-[var(--foreground)]"
+                    ? "bg-[var(--surface)] text-[var(--accent)] shadow-xs border border-emerald-200/80"
+                    : "text-[var(--muted)] hover:text-[var(--foreground)] border border-transparent"
                 }`}
               >
                 {provider === "all"

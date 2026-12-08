@@ -45,7 +45,10 @@ export async function GET(
   } catch (err) {
     console.error(`GET /api/scans/${id} failed:`, err);
     return jsonWithCors(
-      { error: "Verilənlər bazası əlçatan deyil." },
+      {
+        error:
+          "Hesabat hazırda əlçatan deyil. Zəhmət olmasa bir az sonra yenidən cəhd edin.",
+      },
       { status: 503 },
       request
     );

@@ -50,7 +50,7 @@ export async function GET(request: NextRequest) {
     return jsonWithCors(
       {
         error:
-          "Verilənlər bazasına qoşulmaq mümkün olmadı. MongoDB xidmətinin aktiv olduğunu yoxlayın.",
+          "Skan tarixçəsi hazırda əlçatan deyil. Zəhmət olmasa bir az sonra yenidən cəhd edin.",
       },
       { status: 503 },
       request
@@ -184,7 +184,7 @@ export async function POST(request: NextRequest) {
     return jsonWithCors(
       {
         error:
-          "Skan yaradılarkən xəta baş verdi. MongoDB bağlantısını yoxlayın.",
+          "Skan yaradılarkən xəta baş verdi. Zəhmət olmasa bir az sonra yenidən cəhd edin.",
       },
       { status: 503 },
       request

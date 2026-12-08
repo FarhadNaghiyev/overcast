@@ -4,6 +4,15 @@ import path from "node:path";
 import { describe, it } from "node:test";
 import { gzipSync } from "node:zlib";
 import {
+  buildFinOpsSystemPrompt,
+  ChatValidationError,
+  generateFinOpsChatReply,
+  MAX_CHAT_MESSAGES,
+  MAX_MESSAGE_LENGTH,
+  sanitizeChatMessages,
+  SlidingWindowRateLimiter,
+} from "../lib/business/ai-chat-service";
+import {
   resolveAiProvider,
   summarizeFindings,
 } from "../lib/business/ai-summary-service";
@@ -461,5 +470,214 @@ describe("Mock CSV fixtures & 24h TTL helpers", () => {
 
     const expired = new Date(now - 1000).toISOString();
     assert.equal(formatRemainingTtlAz(expired, now), "Müddəti bitib");
+  });
+});
+
+describe("AiChatService", () => {
+  it("sanitizes chat messages, enforces max length/count, and validates final user role", () => {
+    const valid = sanitizeChatMessages([
+      { role: "user", content: "  Salam\u0000  " },
+      { role: "assistant", content: " Buyurun " },
+      { role: "user", content: " Ən böyük qənaət? " },
+    ]);
+    assert.equal(valid.length, 3);
+    assert.equal(valid[0].content, "Salam");
+    assert.equal(valid[2].content, "Ən böyük qənaət?");
+
+    // Truncates history to MAX_CHAT_MESSAGES
+    const longHistory = Array.from({ length: MAX_CHAT_MESSAGES + 4 }, (_, i) => ({
+      role: i % 2 === 0 ? ("assistant" as const) : ("user" as const),
+      content: `msg-${i}`,
+    }));
+    // Ensure last element is user
+    longHistory.push({ role: "user", content: "last-msg" });
+    const capped = sanitizeChatMessages(longHistory);
+    assert.equal(capped.length, MAX_CHAT_MESSAGES);
+    assert.equal(capped[capped.length - 1].content, "last-msg");
+
+    // Rejects empty array
+    assert.throws(
+      () => sanitizeChatMessages([]),
+      (err: unknown) => err instanceof ChatValidationError && err.status === 400
+    );
+
+    // Rejects non-user last message
+    assert.throws(
+      () =>
+        sanitizeChatMessages([
+          { role: "user", content: "hello" },
+          { role: "assistant", content: "hi" },
+        ]),
+      (err: unknown) => err instanceof ChatValidationError && err.status === 400
+    );
+
+    // Rejects message exceeding MAX_MESSAGE_LENGTH
+    assert.throws(
+      () =>
+        sanitizeChatMessages([
+          { role: "user", content: "a".repeat(MAX_MESSAGE_LENGTH + 1) },
+        ]),
+      (err: unknown) => err instanceof ChatValidationError && err.status === 400
+    );
+  });
+
+  it("enforces sliding-window rate limits per user key and resets after window", () => {
+    const limiter = new SlidingWindowRateLimiter(10_000, 2);
+    const t0 = 1_000_000;
+
+    assert.equal(limiter.check("u1", t0).allowed, true);
+    assert.equal(limiter.check("u1", t0 + 1000).allowed, true);
+
+    const blocked = limiter.check("u1", t0 + 2000);
+    assert.equal(blocked.allowed, false);
+    assert.ok(blocked.retryAfterSeconds >= 1);
+
+    // Different user is unaffected
+    assert.equal(limiter.check("u2", t0 + 2000).allowed, true);
+
+    // Allowed again once window expires
+    assert.equal(limiter.check("u1", t0 + 10_500).allowed, true);
+  });
+
+  it("builds FinOps system prompt and deterministic fallback replies across categories", async () => {
+    const prevKey = process.env.AI_API_KEY;
+    delete process.env.AI_API_KEY;
+
+    try {
+      const emptyReply = await generateFinOpsChatReply(
+        [{ role: "user", content: "Salam" }],
+        {
+          userName: "Aysel",
+          activeOrganizationName: "FinOps Az",
+          scans: [],
+          focusedScan: null,
+        }
+      );
+      assert.equal(emptyReply.mode, "fallback");
+      assert.equal(emptyReply.contextSummary.scanCount, 0);
+      assert.ok(emptyReply.reply.includes("Aysel"));
+
+      const sampleScan = {
+        id: "11111111-1111-4111-8111-111111111111",
+        organizationId: "org-1",
+        organizationName: "FinOps Az",
+        fileName: "azure-prod.csv",
+        provider: "azure" as const,
+        createdAt: "2026-12-08T08:00:00.000Z",
+        expiresAt: "2026-12-09T08:00:00.000Z",
+        totalMonthlyCost: 1200,
+        totalMonthlySavings: 425,
+        findingCount: 3,
+        aiSummary: null,
+      };
+      const focusedScan = {
+        scan: sampleScan,
+        findings: [
+          {
+            id: "f1",
+            resourceId: "vm-1",
+            resourceName: "analytics-worker-01",
+            resourceType: "Virtual Machine",
+            category: "OversizedVm" as const,
+            reason: "CPU 6%",
+            recommendation: "Ölçünü Standard_D4s_v5-ə endirin",
+            monthlyCost: 600,
+            estimatedMonthlySavings: 300,
+          },
+          {
+            id: "f2",
+            resourceId: "disk-1",
+            resourceName: "orphan-disk-01",
+            resourceType: "Managed Disk",
+            category: "UnattachedDisk" as const,
+            reason: "Qoşulmayıb",
+            recommendation: "Snapshot alıb silin",
+            monthlyCost: 120,
+            estimatedMonthlySavings: 120,
+          },
+          {
+            id: "f3",
+            resourceId: "ip-1",
+            resourceName: "idle-pip-01",
+            resourceType: "Public IP",
+            category: "IdlePublicIp" as const,
+            reason: "Boşdur",
+            recommendation: "IP-ni sərbəst buraxın",
+            monthlyCost: 5,
+            estimatedMonthlySavings: 5,
+          },
+        ],
+      };
+
+      const prompt = buildFinOpsSystemPrompt({
+        userName: "Aysel",
+        activeOrganizationName: "FinOps Az",
+        scans: [sampleScan],
+        focusedScan,
+      });
+      assert.ok(prompt.includes("azure-prod.csv"));
+      assert.ok(prompt.includes("analytics-worker-01"));
+      assert.ok(prompt.includes("$300.00/ay"));
+
+      const topSavingsReply = await generateFinOpsChatReply(
+        [{ role: "user", content: "Ən böyük qənaət haradadır?" }],
+        {
+          userName: "Aysel",
+          activeOrganizationName: "FinOps Az",
+          scans: [sampleScan],
+          focusedScan,
+        }
+      );
+      assert.equal(topSavingsReply.mode, "fallback");
+      assert.ok(topSavingsReply.reply.includes("analytics-worker-01"));
+
+      const vmReply = await generateFinOpsChatReply(
+        [{ role: "user", content: "Böyük VM-ləri göstər" }],
+        {
+          userName: "Aysel",
+          activeOrganizationName: "FinOps Az",
+          scans: [sampleScan],
+          focusedScan,
+        }
+      );
+      assert.ok(vmReply.reply.includes("analytics-worker-01"));
+
+      const diskReply = await generateFinOpsChatReply(
+        [{ role: "user", content: "Qoşulmamış diskləri yoxla" }],
+        {
+          userName: "Aysel",
+          activeOrganizationName: "FinOps Az",
+          scans: [sampleScan],
+          focusedScan,
+        }
+      );
+      assert.ok(diskReply.reply.includes("orphan-disk-01"));
+
+      const ipReply = await generateFinOpsChatReply(
+        [{ role: "user", content: "Boş Public IP-lər hansılardır?" }],
+        {
+          userName: "Aysel",
+          activeOrganizationName: "FinOps Az",
+          scans: [sampleScan],
+          focusedScan,
+        }
+      );
+      assert.ok(ipReply.reply.includes("idle-pip-01"));
+
+      const safetyReply = await generateFinOpsChatReply(
+        [{ role: "user", content: "Silməzdən əvvəl nəyi yoxlayım?" }],
+        {
+          userName: "Aysel",
+          activeOrganizationName: "FinOps Az",
+          scans: [sampleScan],
+          focusedScan,
+        }
+      );
+      assert.ok(safetyReply.reply.includes("Snapshot"));
+    } finally {
+      if (prevKey !== undefined) {
+        process.env.AI_API_KEY = prevKey;
+      }
+    }
   });
 });

@@ -47,7 +47,7 @@ const SORT_COLUMN_LABELS: Record<SortColumn, string> = {
 function CategoryBadge({ category }: { category: FindingCategory }) {
   if (category === "UnattachedDisk") {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-[var(--warning)] whitespace-nowrap">
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-amber-200/80 text-xs font-semibold bg-amber-50 text-[var(--warning)] whitespace-nowrap">
         <HardDrive className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
         {CATEGORY_LABELS[category]}
       </span>
@@ -55,14 +55,14 @@ function CategoryBadge({ category }: { category: FindingCategory }) {
   }
   if (category === "IdlePublicIp") {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-sky-500/15 text-[var(--accent)] whitespace-nowrap">
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-sky-200/80 text-xs font-semibold bg-[var(--secondary-soft)] text-[var(--secondary)] whitespace-nowrap">
         <Globe className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
         {CATEGORY_LABELS[category]}
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-500/15 text-[var(--danger)] whitespace-nowrap">
+    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-rose-200/80 text-xs font-semibold bg-rose-50 text-[var(--danger)] whitespace-nowrap">
       <Cpu className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
       {CATEGORY_LABELS[category]}
     </span>
@@ -165,7 +165,7 @@ export function FindingsTable({ findings }: FindingsTableProps) {
 
   return (
     <section aria-labelledby={captionId} className="space-y-4">
-      <search className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 space-y-4">
+      <search className="bento-card rounded-2xl p-4 sm:p-5 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
           <div className="flex-1 max-w-md space-y-1.5">
             <label
@@ -189,7 +189,7 @@ export function FindingsTable({ findings }: FindingsTableProps) {
                 autoCorrect="off"
                 autoCapitalize="none"
                 spellCheck={false}
-                className="w-full min-h-12 pl-10 pr-4 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] text-[var(--foreground)] placeholder:text-[var(--muted)]"
+                className="w-full min-h-12 pl-10 pr-4 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)]/75 text-[var(--foreground)] placeholder:text-[var(--muted)] focus:bg-[var(--surface)] focus:border-[var(--accent)] transition-colors"
               />
             </div>
           </div>
@@ -198,16 +198,16 @@ export function FindingsTable({ findings }: FindingsTableProps) {
             <legend className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">
               Kateqoriya üzrə filtr
             </legend>
-            <div className="flex flex-wrap gap-2">
+            <div className="inline-flex flex-wrap gap-1.5 p-1 rounded-2xl border border-[var(--border)] bg-[var(--surface-subtle)]/80">
               {CATEGORY_OPTIONS.map((option) => {
                 const checked = categoryFilter === option.value;
                 return (
                   <label
                     key={option.value}
-                    className={`inline-flex items-center gap-2 px-3 py-2 min-h-11 rounded-xl border text-xs font-medium cursor-pointer transition-colors ${
+                    className={`inline-flex items-center gap-2 px-3 py-1.5 min-h-10 rounded-xl text-xs font-medium cursor-pointer transition-all ${
                       checked
-                        ? "border-[var(--accent)] bg-[var(--accent)]/10 text-[var(--accent)]"
-                        : "border-[var(--border)] bg-[var(--surface-subtle)] text-[var(--foreground)] hover:border-[var(--accent)]"
+                        ? "bg-[var(--surface)] text-[var(--accent)] font-semibold shadow-xs border border-emerald-200/80"
+                        : "text-[var(--muted)] hover:text-[var(--foreground)] border border-transparent"
                     }`}
                   >
                     <input
@@ -219,7 +219,7 @@ export function FindingsTable({ findings }: FindingsTableProps) {
                       className="sr-only"
                     />
                     <span>{option.label}</span>
-                    <span className="px-1.5 py-0.5 rounded-md bg-[var(--surface)] text-[11px] font-mono text-[var(--muted)]">
+                    <span className="px-1.5 py-0.5 rounded-md bg-[var(--surface-subtle)] text-[11px] font-mono tabular-nums-mono text-[var(--muted)]">
                       {categoryCounts[option.value]}
                     </span>
                   </label>
@@ -239,7 +239,7 @@ export function FindingsTable({ findings }: FindingsTableProps) {
       </div>
 
       {filteredAndSorted.length === 0 ? (
-        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-10 text-center">
+        <div className="bento-card rounded-2xl p-10 text-center">
           <p className="font-medium text-sm">
             {findings.length === 0
               ? "Bu skanda heç bir israfçı resurs aşkarlanmadı."
@@ -356,10 +356,10 @@ export function FindingsTable({ findings }: FindingsTableProps) {
                       <div className="text-xs font-normal text-[var(--muted)]">
                         {finding.resourceType || "Naməlum növ"}
                       </div>
-                      <div className="flex items-center gap-1.5 pt-0.5">
+                      <div className="flex items-center gap-1.5 pt-1">
                         <code
                           title={finding.resourceId}
-                          className="text-[11px] font-mono font-normal text-[var(--muted)] truncate max-w-44"
+                          className="px-2 py-0.5 rounded-md bg-[var(--surface-subtle)] border border-[var(--border)] text-[11px] font-mono font-normal text-[var(--muted)] truncate max-w-44"
                         >
                           {finding.resourceId}
                         </code>
@@ -367,7 +367,7 @@ export function FindingsTable({ findings }: FindingsTableProps) {
                           type="button"
                           onClick={() => handleCopy(finding.resourceId)}
                           aria-label={`${finding.resourceName} resurs ID-sini kopyala`}
-                          className="p-1 rounded hover:bg-[var(--surface-subtle)] text-[var(--muted)] hover:text-[var(--foreground)] shrink-0"
+                          className="p-1 rounded-md hover:bg-[var(--surface-subtle)] text-[var(--muted)] hover:text-[var(--accent)] shrink-0 cursor-pointer"
                         >
                           {copiedId === finding.resourceId ? (
                             <Check

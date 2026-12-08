@@ -33,11 +33,12 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   const dashboardFooter = (
-    <footer className="border-t border-[var(--border)] bg-[var(--surface)]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between gap-2 text-xs text-[var(--muted)]">
-        <span>
-          Overcast FinOps — Azure &amp; AWS bulud israfı aşkarlama sistemi
+    <footer className="border-t border-[var(--border)] bg-white/55 backdrop-blur-sm">
+      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted)]">
+        <span className="font-medium text-[var(--foreground)]/80">
+          Overcast — Bulud Xərcləri və FinOps Analizi
         </span>
+        <span>24 saatlıq avtomatik məxfilik qoruması</span>
       </div>
     </footer>
   );
@@ -50,13 +51,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col">
         <Suspense
           fallback={
-            <>
+            <div className="min-h-screen flex flex-col lg:flex-row dashboard-canvas">
               <Navbar />
-              <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-                {children}
-              </main>
-              {dashboardFooter}
-            </>
+              <div className="flex-1 flex flex-col min-w-0">
+                <main className="flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 lg:py-9">
+                  {children}
+                </main>
+                {dashboardFooter}
+              </div>
+            </div>
           }
         >
           <AppShell

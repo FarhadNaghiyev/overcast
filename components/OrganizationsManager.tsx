@@ -99,7 +99,7 @@ export function OrganizationsManager({
     } catch {
       setOrgFormMessage({
         type: "error",
-        text: "Serverlə əlaqə qurmaq mümkün olmadı.",
+        text: "Bağlantı zamanı xəta baş verdi. Zəhmət olmasa yenidən cəhd edin.",
       });
     } finally {
       setCreatingOrg(false);
@@ -193,7 +193,7 @@ export function OrganizationsManager({
         ...prev,
         [orgId]: {
           type: "error",
-          text: "Serverlə əlaqə qurmaq mümkün olmadı.",
+          text: "Bağlantı zamanı xəta baş verdi. Zəhmət olmasa yenidən cəhd edin.",
         },
       }));
     } finally {
@@ -241,75 +241,81 @@ export function OrganizationsManager({
   }
 
   return (
-    <div className="space-y-8">
-      {/* Create Organization Card */}
-      <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4">
-        <div className="space-y-1">
-          <h2 className="text-lg font-semibold tracking-tight">
-            Yeni təşkilat yarat
-          </h2>
-          <p className="text-sm text-[var(--muted)]">
-            Komandanız və ya müştəri layihələriniz üçün ayrı təşkilat yaradın və e-poçt ünvanı ilə üzvlər əlavə edin.
-          </p>
-        </div>
-
-        <form
-          onSubmit={handleCreateOrg}
-          className="flex flex-col sm:flex-row gap-3"
-        >
-          <div className="flex-1">
-            <label htmlFor={newOrgInputId} className="sr-only">
-              Yeni təşkilat adı
-            </label>
-            <input
-              id={newOrgInputId}
-              type="text"
-              value={newOrgName}
-              onChange={(e) => setNewOrgName(e.target.value)}
-              placeholder="Məs: FinOps Europe Team"
-              minLength={2}
-              maxLength={80}
-              required
-              className="w-full min-h-11 px-4 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] text-sm text-[var(--foreground)]"
-            />
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      {/* Left Sticky Create Organization Studio */}
+      <section className="lg:col-span-4 lg:sticky lg:top-8 bento-card rounded-3xl overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="h-1 w-full bg-gradient-to-r from-[#10b981] via-[#34d399] to-[#38bdf8]"
+        />
+        <div className="p-6 space-y-4">
+          <div className="space-y-1">
+            <span className="text-[11px] font-mono font-semibold uppercase tracking-wider text-[var(--accent)]">
+              Yeni İş Sahəsi
+            </span>
+            <h2 className="font-display text-lg font-extrabold tracking-tight">
+              Yeni təşkilat yarat
+            </h2>
+            <p className="text-xs sm:text-sm text-[var(--muted)] leading-relaxed">
+              Komandanız və ya müştəri layihələriniz üçün ayrı təşkilat yaradın və e-poçt ünvanı ilə üzvlər əlavə edin.
+            </p>
           </div>
-          <button
-            type="submit"
-            disabled={creatingOrg}
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-11 rounded-xl bg-[var(--accent)] text-[var(--accent-fg)] text-sm font-semibold hover:opacity-95 transition-opacity disabled:opacity-60 cursor-pointer shrink-0"
-          >
-            {creatingOrg ? (
-              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-            ) : (
-              <Plus className="w-4 h-4" aria-hidden="true" />
-            )}
-            Təşkilat yarat
-          </button>
-        </form>
 
-        {orgFormMessage && (
-          <p
-            role="status"
-            className={`inline-flex items-center gap-2 text-sm font-medium ${
-              orgFormMessage.type === "error"
-                ? "text-[var(--danger)]"
-                : "text-[var(--savings)]"
-            }`}
-          >
-            {orgFormMessage.type === "error" ? (
-              <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
-            ) : (
-              <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
-            )}
-            {orgFormMessage.text}
-          </p>
-        )}
+          <form onSubmit={handleCreateOrg} className="space-y-3">
+            <div>
+              <label htmlFor={newOrgInputId} className="sr-only">
+                Yeni təşkilat adı
+              </label>
+              <input
+                id={newOrgInputId}
+                type="text"
+                value={newOrgName}
+                onChange={(e) => setNewOrgName(e.target.value)}
+                placeholder="Məs: FinOps Europe Team"
+                minLength={2}
+                maxLength={80}
+                required
+                className="w-full min-h-11 px-4 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)]/75 text-sm text-[var(--foreground)] focus:bg-[var(--surface)] focus:border-[var(--accent)] transition-colors"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={creatingOrg}
+              className="btn-emerald-primary w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-11 rounded-xl text-sm font-semibold disabled:opacity-60 cursor-pointer"
+            >
+              {creatingOrg ? (
+                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Plus className="w-4 h-4" aria-hidden="true" />
+              )}
+              Təşkilat yarat
+            </button>
+          </form>
+
+          {orgFormMessage && (
+            <p
+              role="status"
+              className={`inline-flex items-start gap-2 text-xs font-medium ${
+                orgFormMessage.type === "error"
+                  ? "text-[var(--danger)]"
+                  : "text-[var(--savings)]"
+              }`}
+            >
+              {orgFormMessage.type === "error" ? (
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+              ) : (
+                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+              )}
+              <span>{orgFormMessage.text}</span>
+            </p>
+          )}
+        </div>
       </section>
 
-      {/* Organizations List */}
-      <section className="space-y-4">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-xl font-semibold tracking-tight">
+      {/* Right Organizations List */}
+      <section className="lg:col-span-8 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-display text-xl font-extrabold tracking-tight">
             Təşkilatlarım ({organizations.length})
           </h2>
           <span className="text-xs text-[var(--muted)]">
@@ -323,60 +329,80 @@ export function OrganizationsManager({
             const isActive = org.id === activeOrgId;
             const isBusy = busyOrgId === org.id;
             const feedback = memberMessages[org.id];
+            const monogram = org.name.trim().slice(0, 2).toUpperCase() || "OR";
 
             return (
               <article
                 key={org.id}
-                className={`rounded-2xl border bg-[var(--surface)] p-6 space-y-5 ${
-                  isActive
-                    ? "border-[var(--accent)] shadow-sm"
-                    : "border-[var(--border)]"
+                className={`bento-card rounded-3xl overflow-hidden ${
+                  isActive ? "border-emerald-400/70" : ""
                 }`}
               >
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--border)] pb-4">
-                  <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Building2
-                        className="w-5 h-5 text-[var(--accent)]"
-                        aria-hidden="true"
-                      />
-                      <h3 className="text-lg font-bold">{org.name}</h3>
+                {isActive && (
+                  <div
+                    aria-hidden="true"
+                    className="h-1 w-full bg-gradient-to-r from-[#10b981] via-[#34d399] to-[#38bdf8]"
+                  />
+                )}
+                <div className="p-6 space-y-5">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--border)] pb-4">
+                    <div className="flex items-start gap-3.5">
                       <span
-                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                          isOwner
-                            ? "bg-sky-500/15 text-[var(--accent)]"
-                            : "bg-emerald-500/15 text-[var(--savings)]"
+                        aria-hidden="true"
+                        className={`inline-flex items-center justify-center w-11 h-11 rounded-2xl border font-display text-sm font-extrabold shrink-0 ${
+                          isActive
+                            ? "bg-[var(--accent-soft)] border-emerald-200 text-[var(--accent)]"
+                            : "bg-[var(--surface-subtle)] border-[var(--border)] text-[var(--muted)]"
                         }`}
                       >
-                        {isOwner ? "Sahib" : "Üzv (dəvət edilib)"}
+                        {monogram}
                       </span>
-                      {isActive && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-[var(--savings)] border border-[var(--savings)]/30">
-                          <Check className="w-3 h-3" aria-hidden="true" />
-                          Aktiv
-                        </span>
-                      )}
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Building2
+                            className="w-4 h-4 text-[var(--accent)]"
+                            aria-hidden="true"
+                          />
+                          <h3 className="font-display text-lg font-extrabold">
+                            {org.name}
+                          </h3>
+                          <span
+                            className={`inline-flex items-center px-2.5 py-0.5 rounded-full border text-[11px] font-semibold ${
+                              isOwner
+                                ? "bg-[var(--secondary-soft)] text-[var(--secondary)] border-sky-200/80"
+                                : "bg-[var(--accent-soft)] text-[var(--savings)] border-emerald-200/80"
+                            }`}
+                          >
+                            {isOwner ? "Sahib" : "Üzv (dəvət edilib)"}
+                          </span>
+                          {isActive && (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--accent-soft)] text-[var(--savings)] border border-emerald-200">
+                              <Check className="w-3 h-3" aria-hidden="true" />
+                              Aktiv
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-[var(--muted)]">
+                          Yaradılıb:{" "}
+                          <time dateTime={org.createdAt} suppressHydrationWarning>
+                            {formatDateTimeAz(org.createdAt)}
+                          </time>{" "}
+                          · {org.memberCount} üzv
+                        </p>
+                      </div>
                     </div>
-                    <p className="text-xs text-[var(--muted)]">
-                      Yaradılıb:{" "}
-                      <time dateTime={org.createdAt} suppressHydrationWarning>
-                        {formatDateTimeAz(org.createdAt)}
-                      </time>{" "}
-                      · {org.memberCount} üzv
-                    </p>
-                  </div>
 
-                  {!isActive && (
-                    <button
-                      type="button"
-                      onClick={() => handleSetActive(org.id)}
-                      disabled={isBusy}
-                      className="inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-10 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] text-xs font-semibold hover:border-[var(--accent)] cursor-pointer disabled:opacity-60"
-                    >
-                      Aktiv təşkilat seç
-                    </button>
-                  )}
-                </div>
+                    {!isActive && (
+                      <button
+                        type="button"
+                        onClick={() => handleSetActive(org.id)}
+                        disabled={isBusy}
+                        className="inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-10 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] text-xs font-semibold hover:border-[var(--accent)] hover:text-[var(--accent)] cursor-pointer disabled:opacity-60 shrink-0"
+                      >
+                        Aktiv təşkilat seç
+                      </button>
+                    )}
+                  </div>
 
                 {/* Add Member by Email (Owner Only) */}
                 {isOwner ? (
@@ -408,7 +434,7 @@ export function OrganizationsManager({
                       <button
                         type="submit"
                         disabled={isBusy}
-                        className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-11 rounded-xl bg-[var(--accent)] text-[var(--accent-fg)] text-xs font-semibold hover:opacity-95 cursor-pointer disabled:opacity-60 shrink-0"
+                        className="btn-emerald-primary inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-11 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-60 shrink-0"
                       >
                         {isBusy ? (
                           <Loader2
@@ -458,7 +484,13 @@ export function OrganizationsManager({
                         key={member.email}
                         className="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
                       >
-                        <div className="flex flex-wrap items-center gap-2 min-w-0">
+                        <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+                          <span
+                            aria-hidden="true"
+                            className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-gradient-to-br from-emerald-500/85 to-sky-500/85 text-white text-[10px] font-bold shrink-0"
+                          >
+                            {member.email.slice(0, 1).toUpperCase()}
+                          </span>
                           <span className="font-mono font-medium text-[var(--foreground)] truncate">
                             {member.email}
                           </span>
@@ -494,7 +526,8 @@ export function OrganizationsManager({
                         )}
                       </li>
                     ))}
-                  </ul>
+                    </ul>
+                  </div>
                 </div>
               </article>
             );

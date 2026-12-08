@@ -224,3 +224,30 @@ export function toScanDetail(
     findings: findingsOverride ?? doc.findings,
   };
 }
+
+export type ChatRole = "user" | "assistant";
+
+export interface ChatMessageDto {
+  role: ChatRole;
+  content: string;
+}
+
+export interface ChatRequestDto {
+  messages: ChatMessageDto[];
+  scanId?: string | null;
+  organizationId?: string | null;
+}
+
+export interface ChatContextSummaryDto {
+  scanCount: number;
+  totalMonthlySavings: number;
+  focusedScanFileName: string | null;
+}
+
+export interface ChatResponseDto {
+  reply: string;
+  mode: "ai" | "fallback";
+  provider?: "gemini" | "anthropic";
+  model?: string;
+  contextSummary: ChatContextSummaryDto;
+}

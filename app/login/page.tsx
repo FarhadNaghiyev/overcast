@@ -24,8 +24,11 @@ export default function LoginPage() {
       fallback={
         <div
           aria-busy="true"
-          className="w-full max-w-md mx-auto h-[26rem] rounded-2xl border border-[var(--border)] bg-[var(--surface)] animate-pulse"
-        />
+          className="w-full max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center"
+        >
+          <div className="hidden lg:block lg:col-span-6 h-[32rem] rounded-3xl border border-[var(--border)] bg-[var(--surface)] animate-pulse" />
+          <div className="lg:col-span-6 w-full max-w-[440px] mx-auto h-[27rem] rounded-3xl border border-[var(--border)] bg-[var(--surface)] animate-pulse" />
+        </div>
       }
     >
       <LoginGate />

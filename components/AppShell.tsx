@@ -11,7 +11,7 @@ interface AppShellProps {
 
 /**
  * Isolates the full-bleed dark landing page ("/"), standalone light-mode
- * auth pages ("/login", "/signup"), and the light-mode FinOps dashboard shell.
+ * auth pages ("/login", "/signup"), and the light-mode SaaS Sidebar FinOps workbench.
  */
 export function AppShell({
   children,
@@ -26,19 +26,21 @@ export function AppShell({
 
   if (segment === "login" || segment === "signup") {
     return (
-      <main className="flex-1 flex flex-col justify-center w-full px-4 sm:px-6 py-10">
+      <main className="min-h-screen flex-1 flex flex-col justify-center w-full px-4 sm:px-6 lg:px-10 py-10 dashboard-canvas">
         {children}
       </main>
     );
   }
 
   return (
-    <>
+    <div className="min-h-screen flex flex-col lg:flex-row dashboard-canvas">
       {dashboardHeader}
-      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {children}
-      </main>
-      {dashboardFooter}
-    </>
+      <div className="flex-1 flex flex-col min-w-0">
+        <main className="flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 lg:py-9">
+          {children}
+        </main>
+        {dashboardFooter}
+      </div>
+    </div>
   );
 }

@@ -42,7 +42,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         error:
-          "Giriş zamanı xəta baş verdi. MongoDB bağlantısını yoxlayın.",
+          "Giriş hazırda mümkün deyil. Zəhmət olmasa bir az sonra yenidən cəhd edin.",
       },
       { status: 503 }
     );

@@ -9,7 +9,9 @@ import {
   Clock,
   Download,
   FileSpreadsheet,
+  FolderOpen,
   Loader2,
+  Sparkles,
   Upload,
   X,
 } from "lucide-react";
@@ -143,7 +145,7 @@ export function CsvUploadForm({
           payload && "error" in payload && payload.error
             ? payload.error
             : res.status === 413
-              ? "Fayl ölçüsü serverin qəbul limitini aşır (413). Zəhmət olmasa daha kiçik CSV faylı seçin."
+              ? "Fayl ölçüsü maksimum 20 MB limitini aşır. Zəhmət olmasa daha kiçik CSV faylı seçin."
               : "Skan zamanı gözlənilməz xəta baş verdi.";
         setErrorMessage(msg);
         setStatusMessage(null);
@@ -157,7 +159,9 @@ export function CsvUploadForm({
       router.push(`/scans/${detail.scan.id}`);
       router.refresh();
     } catch {
-      setErrorMessage("Serverlə əlaqə qurmaq mümkün olmadı.");
+      setErrorMessage(
+        "Bağlantı zamanı xəta baş verdi. Zəhmət olmasa yenidən cəhd edin."
+      );
       setStatusMessage(null);
     } finally {
       setIsSubmitting(false);
@@ -171,29 +175,37 @@ export function CsvUploadForm({
 
   return (
     <section
+      id="upload-studio"
       aria-labelledby={headingId}
-      className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-sm"
+      className="bento-card rounded-3xl p-6 sm:p-7 flex flex-col justify-between gap-5 h-full"
     >
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
-        <div>
-          <h2 id={headingId} className="text-lg font-semibold tracking-tight">
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+        <div className="space-y-1">
+          <div className="inline-flex items-center gap-1.5 text-[11px] font-mono font-semibold uppercase tracking-wider text-[var(--accent)]">
+            <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>CSV Skan Studiyası</span>
+          </div>
+          <h2
+            id={headingId}
+            className="font-display text-xl font-extrabold tracking-tight text-[var(--foreground)]"
+          >
             Yeni bulud xərc skanı başlat
           </h2>
-          <p id={helpId} className="text-sm text-[var(--muted)] mt-0.5">
-            Azure Cost Management və ya AWS CUR (<code>.csv</code>, maks. 20 MB) faylını yükləyin.
+          <p id={helpId} className="text-xs sm:text-sm text-[var(--muted)]">
+            Azure Cost Management və ya AWS CUR export-unu yükləyərək qənaəti hesablayın.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 text-xs">
+        <div className="flex flex-wrap items-center gap-1.5 text-[11px] shrink-0">
           {activeOrganizationName && (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-subtle)] font-medium text-[var(--foreground)]">
-              <Building2 className="w-3.5 h-3.5 text-[var(--accent)]" aria-hidden="true" />
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-emerald-200 bg-[var(--accent-soft)] font-medium text-[var(--accent)]">
+              <Building2 className="w-3 h-3" aria-hidden="true" />
               {activeOrganizationName}
             </span>
           )}
-          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-subtle)] text-[var(--muted)]">
-            <Clock className="w-3.5 h-3.5 text-[var(--warning)]" aria-hidden="true" />
-            24 saat saxlanılır
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--surface-subtle)] text-[var(--muted)]">
+            <Clock className="w-3 h-3 text-[var(--warning)]" aria-hidden="true" />
+            24s saxlama
           </span>
         </div>
       </div>
@@ -204,8 +216,24 @@ export function CsvUploadForm({
         encType="multipart/form-data"
         onSubmit={handleSubmit}
         noValidate
-        className="space-y-4"
+        className="space-y-4 flex-1 flex flex-col justify-between"
       >
+        <input
+          ref={fileInputRef}
+          id={inputId}
+          name="file"
+          type="file"
+          accept=".csv,text/csv"
+          required
+          aria-invalid={errorMessage ? "true" : undefined}
+          aria-describedby={errorMessage ? `${helpId} ${errorId}` : helpId}
+          onChange={(e) => {
+            const file = e.target.files?.[0] ?? null;
+            handleFileSelected(file);
+          }}
+          className="sr-only"
+        />
+
         <div
           onDragOver={(e) => {
             e.preventDefault();
@@ -218,59 +246,78 @@ export function CsvUploadForm({
             const dropped = e.dataTransfer.files?.[0] ?? null;
             handleFileSelected(dropped);
           }}
-          className={`relative rounded-xl border-2 border-dashed p-6 transition-colors ${
+          className={`group relative rounded-2xl border-2 border-dashed p-6 sm:p-7 transition-all flex flex-col items-center justify-center text-center gap-4 flex-1 ${
             errorMessage
-              ? "border-[var(--danger)] bg-[var(--surface-subtle)]"
+              ? "border-[var(--danger)]/60 bg-rose-50/40"
               : isDragging
-                ? "border-[var(--accent)] bg-[var(--surface-subtle)]"
-                : "border-[var(--border)] bg-[var(--surface-subtle)]/50 hover:border-[var(--accent)]"
+                ? "border-[var(--accent-bright)] bg-emerald-50/75 shadow-[inset_0_0_0_1px_rgba(16,185,129,0.2)]"
+                : "border-[var(--border-strong)] bg-[var(--surface-subtle)]/55 hover:border-[var(--accent-bright)] hover:bg-[var(--accent-soft)]/35"
           }`}
         >
-          <div className="flex flex-col items-center text-center gap-3">
-            <span className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-[var(--surface)] border border-[var(--border)] text-[var(--accent)]">
+          {/* 3-Layer Floating Spatial Document Stack Illustration */}
+          <div
+            aria-hidden="true"
+            className="relative w-20 h-16 flex items-center justify-center"
+          >
+            <span
+              className={`absolute w-12 h-14 rounded-xl border border-sky-200/90 bg-[var(--secondary-soft)] shadow-xs transition-transform duration-300 ${
+                isDragging
+                  ? "-rotate-12 -translate-x-4"
+                  : "-rotate-8 -translate-x-2.5 group-hover:-rotate-12 group-hover:-translate-x-3.5"
+              }`}
+            />
+            <span
+              className={`absolute w-12 h-14 rounded-xl border border-emerald-200/90 bg-[var(--accent-soft)] shadow-xs transition-transform duration-300 ${
+                isDragging
+                  ? "rotate-12 translate-x-4"
+                  : "rotate-6 translate-x-2.5 group-hover:rotate-12 group-hover:translate-x-3.5"
+              }`}
+            />
+            <span className="relative w-13 h-15 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] shadow-md flex flex-col items-center justify-center gap-1 text-[var(--accent)]">
               {selectedFile ? (
-                <FileSpreadsheet className="w-6 h-6" aria-hidden="true" />
+                <FileSpreadsheet className="w-6 h-6" />
               ) : (
-                <Upload className="w-6 h-6" aria-hidden="true" />
+                <Upload className="w-6 h-6" />
               )}
+              <span className="text-[9px] font-mono font-bold tracking-wider text-[var(--muted)]">
+                .CSV
+              </span>
             </span>
+          </div>
 
-            <div>
-              <label
-                htmlFor={inputId}
-                className="inline-block cursor-pointer text-sm font-medium text-[var(--foreground)] py-1"
-              >
-                CSV faylını seçin <span aria-hidden="true">*</span>{" "}
-                <span className="text-[var(--muted)] font-normal">
-                  və ya bura sürüşdürüb buraxın
-                </span>
-              </label>
-              <input
-                ref={fileInputRef}
-                id={inputId}
-                name="file"
-                type="file"
-                accept=".csv,text/csv"
-                required
-                aria-invalid={errorMessage ? "true" : undefined}
-                aria-describedby={errorMessage ? `${helpId} ${errorId}` : helpId}
-                onChange={(e) => {
-                  const file = e.target.files?.[0] ?? null;
-                  handleFileSelected(file);
-                }}
-                className="mt-2 block w-full max-w-sm mx-auto text-sm text-[var(--muted)] file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-[var(--accent)] file:text-[var(--accent-fg)] file:cursor-pointer cursor-pointer min-h-12"
-              />
-            </div>
+          <div className="space-y-1.5">
+            <label
+              htmlFor={inputId}
+              className="block text-sm font-semibold text-[var(--foreground)] cursor-pointer"
+            >
+              CSV faylını bura sürüşdürüb buraxın
+            </label>
+            <p className="text-xs text-[var(--muted)]">
+              Azure Cost Management və ya AWS Cost &amp; Usage Report (.csv · maks. 20 MB)
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="inline-flex items-center gap-2 px-4 py-2 min-h-10 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] text-xs font-semibold text-[var(--foreground)] shadow-xs hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors cursor-pointer"
+            >
+              <FolderOpen className="w-3.5 h-3.5 text-[var(--accent)]" aria-hidden="true" />
+              Kompüterdən fayl seçin
+            </button>
 
             {selectedFile && (
-              <div className="inline-flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs">
+              <div className="inline-flex items-center gap-2 rounded-xl border border-emerald-300 bg-[var(--surface)] px-3 py-1.5 text-xs shadow-xs">
                 <FileSpreadsheet
-                  className="w-4 h-4 text-[var(--savings)]"
+                  className="w-4 h-4 text-[var(--savings)] shrink-0"
                   aria-hidden="true"
                 />
-                <span className="font-medium">{selectedFile.name}</span>
-                <span className="text-[var(--muted)]">
-                  ({formatFileSize(selectedFile.size)})
+                <span className="font-semibold text-[var(--foreground)] max-w-44 truncate">
+                  {selectedFile.name}
+                </span>
+                <span className="font-mono text-[11px] text-[var(--muted)]">
+                  {formatFileSize(selectedFile.size)}
                 </span>
                 <button
                   type="button"
@@ -279,7 +326,7 @@ export function CsvUploadForm({
                     if (fileInputRef.current) fileInputRef.current.value = "";
                   }}
                   aria-label="Seçilmiş faylı sil"
-                  className="p-0.5 rounded hover:bg-[var(--surface-subtle)] text-[var(--muted)] hover:text-[var(--foreground)]"
+                  className="p-0.5 rounded-md hover:bg-[var(--surface-subtle)] text-[var(--muted)] hover:text-[var(--danger)] cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" aria-hidden="true" />
                 </button>
@@ -288,53 +335,51 @@ export function CsvUploadForm({
           </div>
         </div>
 
-        <div
-          role="status"
-          aria-live="polite"
-          className="min-h-6 flex items-center"
-        >
-          {errorMessage && (
-            <p
-              id={errorId}
-              className="inline-flex items-center gap-2 text-sm font-medium text-[var(--danger)]"
-            >
-              <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
-              {errorMessage}
-            </p>
-          )}
-          {!errorMessage && statusMessage && (
-            <p className="inline-flex items-center gap-2 text-sm font-medium text-[var(--savings)]">
-              <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
-              {statusMessage}
-            </p>
-          )}
-        </div>
+        {(errorMessage || statusMessage) && (
+          <div role="status" aria-live="polite" className="min-h-6 flex items-center">
+            {errorMessage && (
+              <p
+                id={errorId}
+                className="inline-flex items-center gap-2 text-xs sm:text-sm font-medium text-[var(--danger)]"
+              >
+                <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                {errorMessage}
+              </p>
+            )}
+            {!errorMessage && statusMessage && (
+              <p className="inline-flex items-center gap-2 text-xs sm:text-sm font-medium text-[var(--savings)]">
+                <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                {statusMessage}
+              </p>
+            )}
+          </div>
+        )}
 
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-[var(--border)]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-[var(--border)]">
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="text-[var(--muted)]">Nümunə şablonlar:</span>
+            <span className="text-[var(--muted)] font-medium">Nümunələr:</span>
             <a
               href="/api/sample-csv?provider=azure"
               download
-              className="inline-flex items-center gap-1 px-2.5 py-2 text-[var(--muted)] hover:text-[var(--foreground)] underline-offset-4 hover:underline"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-sky-200/80 bg-[var(--secondary-soft)] text-[var(--secondary)] font-semibold hover:border-[var(--secondary)] transition-colors"
             >
               <Download className="w-3.5 h-3.5" aria-hidden="true" />
-              Azure CSV
+              Azure nümunə CSV
             </a>
             <a
               href="/api/sample-csv?provider=aws"
               download
-              className="inline-flex items-center gap-1 px-2.5 py-2 text-[var(--muted)] hover:text-[var(--foreground)] underline-offset-4 hover:underline"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-amber-200/80 bg-amber-50 text-[var(--warning)] font-semibold hover:border-[var(--warning)] transition-colors"
             >
               <Download className="w-3.5 h-3.5" aria-hidden="true" />
-              AWS CSV
+              AWS nümunə CSV
             </a>
           </div>
 
           <button
             type="submit"
             disabled={isSubmitting}
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-12 rounded-xl bg-[var(--accent)] text-[var(--accent-fg)] font-semibold text-sm shadow-sm hover:opacity-95 transition-opacity disabled:opacity-60 cursor-pointer"
+            className="btn-emerald-primary inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-11 rounded-xl font-semibold text-sm disabled:opacity-60 cursor-pointer shrink-0"
           >
             {isSubmitting ? (
               <>
